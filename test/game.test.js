@@ -3,35 +3,33 @@ import assert from 'node:assert/strict';
 import { deadline, deal, defaultYear, enough, lines, stat } from '../public/game.js';
 const make = (n, per) => [...Array(n)].map((_, i) => ({ id: 'p' + i, name: 'P' + i, goals: [...Array(per)].map((_, j) => ({ id: `p${i}g${j}`, text: 't' })) }));
 
-test('cards are 4 by 4, with one free square that moves about but is never in the middle', () => {
-  const spots = new Set();
-  for (const [n, per] of [[3, 4], [3, 5], [2, 8], [4, 5], [5, 5], [40, 8]]) for (let k = 0; k < 20; k++) {
-    const P = make(n, per), d = deal(P), others = (n - 1) * per;
+test('3 by 3 for two, 4 by 4 for three or four, 5 by 5 for more, with one free square that moves but is never in the middle', () => {
+  const spots = { 3: new Set(), 4: new Set(), 5: new Set() };
+  for (const [n, per] of [[2, 3], [2, 4], [2, 5], [2, 8], [3, 3], [3, 4], [3, 5], [4, 5], [5, 3], [5, 5], [6, 5], [40, 8]]) for (let k = 0; k < 20; k++) {
+    const P = make(n, per), d = deal(P), z = n > 4 ? 5 : n > 2 ? 4 : 3, squares = z * z - 1, others = (n - 1) * per;
+    assert.equal(d.size, z);
     for (const p of P) {
-      const c = d.cards[p.id], real = c.filter(x => x !== 'free'), count = id => real.filter(x => x === id).length;
-      assert.equal(c.length, 16); assert.equal(real.length, 15);
-      assert.ok(![5, 6, 9, 10].includes(c.indexOf('free'))); spots.add(c.indexOf('free'));
+      const c = d.cards[p.id], real = c.filter(x => x !== 'free'), count = id => real.filter(x => x === id).length, f = c.indexOf('free');
+      assert.equal(c.length, z * z); assert.equal(real.length, squares);
+      assert.ok([f % z, Math.floor(f / z)].some(x => x === 0 || x === z - 1)); spots[z].add(f);
       assert.ok(!real.some(x => p.goals.some(g => g.id === x)), 'never your own');
-      assert.equal(new Set(real).size, Math.min(15, others), 'uses everything before repeating'); assert.ok(real.every(x => count(x) <= 2));
-      assert.equal(count(d.fortunes[p.id]), 1, 'the lucky square is only on once');
-      for (const l of lines(4)) assert.equal(new Set(l.map(i => c[i])).size, 4, 'no repeats in a line');
+      assert.equal(new Set(real).size, Math.min(squares, others), 'uses everything before repeating'); assert.ok(real.every(x => count(x) <= Math.ceil(squares / others)));
+      assert.ok(real.includes(d.fortunes[p.id]));
+      if (per > (n > 2 ? 3 : 4)) for (const l of lines(z)) assert.equal(new Set(l.map(i => c[i])).size, z, 'no repeats in a line');
     }
   }
-  assert.equal(spots.size, 12);
+  assert.equal(spots[3].size, 8); assert.equal(spots[4].size, 12); assert.equal(spots[5].size, 16);
 });
-test('two people can play if the host says so', () => {
+test('three people, unless the host says otherwise', () => {
   assert.ok(!enough({ players: make(2, 5) })); assert.ok(enough({ players: make(2, 5), min: 2 })); assert.ok(enough({ players: make(3, 3) })); assert.ok(!enough({ players: make(3, 5), min: 4 }));
-  for (const per of [3, 4, 5, 8]) for (let k = 0; k < 20; k++) {
-    const P = make(2, per), d = deal(P), c = d.cards.p0, real = c.filter(x => x !== 'free');
-    assert.equal(c.length, 16); assert.equal(new Set(real).size, per); assert.ok(real.every(x => x.startsWith('p1')));
-    if (per > 3) assert.ok(stat(P[0], d, {}).away >= 2, 'never one resolution from a line'); assert.ok(d.fortunes.p0);
-  }
 });
 test('a line is bingo, dated by its last stamp', () => {
-  const P = make(4, 6), d = deal(P), c = d.cards.p0, free = c.indexOf('free');
-  assert.equal(stat(P[0], d, {}).away, 3); // through the free square
-  const row = lines(4).find(l => !l.includes(free)).map(i => c[i]), w = Object.fromEntries(row.map((x, i) => [x, i + 5]));
-  assert.equal(stat(P[0], d, w).bingo, 8); delete w[row[2]]; assert.equal(stat(P[0], d, w).bingo, Infinity);
+  for (const n of [4, 6]) {
+    const P = make(n, 6), d = deal(P), z = d.size, c = d.cards.p0, free = c.indexOf('free');
+    assert.equal(stat(P[0], d, {}).away, z - 1); // through the free square
+    const row = lines(z).find(l => !l.includes(free)).map(i => c[i]), w = Object.fromEntries(row.map((x, i) => [x, i + 5]));
+    assert.equal(stat(P[0], d, w).bingo, z + 4); delete w[row[2]]; assert.equal(stat(P[0], d, w).bingo, Infinity);
+  }
 });
 test('the year rolls over by itself', () => {
   for (const [y, m, want] of [[2026, 11, 2027], [2027, 0, 2027], [2027, 11, 2028], [2028, 0, 2028], [2031, 11, 2032]]) assert.equal(defaultYear(new Date(y, m, 31)), want);

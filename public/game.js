@@ -14,8 +14,8 @@ export function wheelNames(names) {
   const one = [...out]; while (out.length < 6) out.push(...one);
   return out;
 }
-export const SIZE = 4; // every card is 4 by 4: one free square and 15 resolutions
-export const FEWEST = 3; // people, unless the host says otherwise. In a small group resolutions go on a card more than once
+export const sizeFor = people => people > 4 ? 5 : people > 2 ? 4 : 3; // squares along a side. One is free, the rest are resolutions
+export const FEWEST = 3; // people. The host can choose 2 to 10. In a small group resolutions go on a card more than once
 export const enough = s => s.players.length >= (s.min || FEWEST);
 
 export function lines(n) {
@@ -32,13 +32,13 @@ export function shuffle(a, rnd = Math.random) {
 }
 
 export const DECK = 22; // tarot cards in the pack
-const LINES = lines(SIZE), OUTSIDE = [...Array(SIZE * SIZE).keys()].filter(i => [i % SIZE, Math.floor(i / SIZE)].some(x => x === 0 || x === SIZE - 1));
 // Lays out a card: the free square anywhere round the outside, and no resolution twice in one line if it can be helped.
-function layout(ids, rnd) {
-  const any = n => Math.floor(rnd() * n), cost = c => LINES.reduce((n, l) => n + SIZE - new Set(l.map(i => c[i])).size, 0);
+function layout(ids, size, rnd) {
+  const L = lines(size), outside = [...Array(size * size).keys()].filter(i => [i % size, Math.floor(i / size)].some(x => x === 0 || x === size - 1));
+  const any = n => Math.floor(rnd() * n), cost = c => L.reduce((n, l) => n + size - new Set(l.map(i => c[i])).size, 0);
   let best, least = Infinity;
   for (let k = 0; k < 12 && least; k++) {
-    const c = shuffle(ids, rnd); c.splice(OUTSIDE[any(OUTSIDE.length)], 0, 'free');
+    const c = shuffle(ids, rnd); c.splice(outside[any(outside.length)], 0, 'free');
     let now = cost(c);
     for (let j = 0; j < 500 && now; j++) { // swap two squares, keep it if it's no worse
       const a = any(c.length), b = any(c.length); if (c[a] === 'free' || c[b] === 'free') continue;
@@ -51,13 +51,13 @@ function layout(ids, rnd) {
 }
 // Fills each card with other people's goals, evening out how often each goal and each friend appears.
 export function deal(players, rnd = Math.random) {
-  const used = {}, cards = {}, fortunes = {}, numbers = {}, arcana = {}, taken = new Set(), deck = shuffle([...Array(DECK).keys()], rnd);
+  const size = sizeFor(players.length), used = {}, cards = {}, fortunes = {}, numbers = {}, arcana = {}, taken = new Set(), deck = shuffle([...Array(DECK).keys()], rnd);
   shuffle(players.flatMap(p => p.goals.map(g => g.id)), rnd).forEach((id, i) => numbers[id] = i + 1);
   shuffle(players, rnd).forEach((p, i) => {
     const all = players.flatMap(q => q.id === p.id ? [] : q.goals.map(g => ({ id: g.id, o: q.id })));
     let left = []; const from = {}, picked = [];
     const score = g => (used[g.id] || 0) + (from[g.o] || 0);
-    while (picked.length < SIZE * SIZE - 1) {
+    while (picked.length < size * size - 1) {
       if (!left.length) left = shuffle(all, rnd); // everything is on once: go round again
       left.sort((a, b) => score(a) - score(b));
       const g = left.shift();
@@ -65,9 +65,9 @@ export function deal(players, rnd = Math.random) {
     }
     const once = shuffle(picked.filter(x => picked.indexOf(x) === picked.lastIndexOf(x)), rnd), f = once.find(x => !taken.has(x)) || once[0] || picked[0];
     taken.add(f); fortunes[p.id] = f; arcana[p.id] = deck[i % DECK];
-    cards[p.id] = layout(picked, rnd);
+    cards[p.id] = layout(picked, size, rnd);
   });
-  return { size: SIZE, cards, fortunes, numbers, arcana };
+  return { size, cards, fortunes, numbers, arcana };
 }
 
 export function stat(p, d, wins) {
