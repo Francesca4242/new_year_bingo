@@ -37,7 +37,7 @@ const LINES = lines(SIZE), OUTSIDE = [...Array(SIZE * SIZE).keys()].filter(i => 
 // Lays out a card: the free square anywhere round the outside, and no resolution twice in one line if it can be helped.
 function layout(ids, rnd) {
   let best, least = Infinity;
-  for (let k = 0; k < 600 && least; k++) {
+  for (let k = 0; k < 6000 && least; k++) {
     const c = shuffle(ids, rnd); c.splice(OUTSIDE[Math.floor(rnd() * OUTSIDE.length)], 0, 'free');
     const bad = LINES.filter(l => new Set(l.map(i => c[i])).size < SIZE).length;
     if (bad < least) { least = bad; best = c; }

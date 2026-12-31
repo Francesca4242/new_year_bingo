@@ -53,7 +53,13 @@ async function post(url, body) {
   } catch { msg('No signal. Try again.'); return null; }
 }
 const send = async (op, o = {}) => { const r = await post('/api/g/' + code, { op, host: host(), ...o }); if (r) got(r.state); return r; };
-async function copy(t) { try { await navigator.clipboard.writeText(t); msg('Copied. Now paste it to your friends.'); } catch { pop(`<h2>Copy this</h2><p class="sel">${e(t)}</p>${OK}`); } }
+// Copying is blocked inside some apps, so there's an older way too, and the link is always on show to copy by hand.
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch { }
+  const box = $('link'); if (!box) return false;
+  box.focus(); box.setSelectionRange(0, t.length);
+  try { return document.execCommand('copy'); } catch { return false; }
+}
 const OK = '<button data-a="shut">OK</button>', NO = '<button class="q" data-a="shut">Cancel</button>';
 const B = (a, t, q = '', v = '') => `<button class="${q}" data-a="${a}" data-v="${e(v)}">${t}</button>`;
 const screen = (top, mid, foot = '', cls = '') => `<div class="top">${top}</div><div class="mid ${cls}">${mid}</div>${foot ? `<div class="foot">${foot}</div>` : ''}`;
@@ -360,7 +366,12 @@ const act = {
   go(v) { from = 'play'; if (!PLAY.includes(v) || v === 'play') { hunt = court = orb = cup = cards = null; } if (v === 'card') who = null; view = v; draw(); },
   tocard() { shut(); view = 'card'; who = null; draw(); },
   prev() { hold(-1); draw(); }, idea() { $('g').value = pick(IDEAS.filter(x => !draft.goals.includes(x))); hold(); hi(); $('g').focus(); },
-  async invite() { shut(); if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: 'New Year, New Bingo', text: `Come and play ${G.name}. ${win('bingo') ? `First to get bingo wins: ${win('bingo')}` : 'It’s New Year bingo.'}`, url: link }); } catch (x) { if (x.name === 'AbortError') return; } await copy(link); },
+  invite() {
+    const words = `Come and play ${G.name}! It’s New Year’s resolution bingo. ${link}`;
+    pop(`<div class="c"><h2>Invite friends</h2><p>Send them this link.</p><input id="link" readonly aria-label="Your invite link" value="${link}"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(words)}" target="_blank" rel="noopener">Send on WhatsApp</a>${B('copylink', 'Copy the link', 'q')}${navigator.share ? B('sharelink', 'More ways to send', 'q') : ''}${B('shut', 'Close', 'txt')}</div>`);
+  },
+  async copylink() { const ok = await copy(link), b = document.querySelector('[data-a=copylink]'); if (b) b.textContent = ok ? 'Copied! Now paste it' : 'Hold the link to copy it'; },
+  async sharelink() { try { await navigator.share({ url: link }); } catch (x) { if (x.name !== 'AbortError') act.copylink(); } },
   deal() { if (!soon()) return act.deal2(); pop(`<h2>Deal the cards now?</h2><p>Nobody else can join after this. Leave it and I’ll do it ${atTime()}.</p>${B('deal2', 'Deal now')}${NO}`); },
   async deal2() { shut(); await send('deal'); },
   async pretend() { const n = pretend(); if (n && await send('seal', { name: n, goals: PRETEND[n].slice(0, G.per) })) { shut(); msg(`${n} is in!`); } },
@@ -372,7 +383,7 @@ const act = {
   remove: v => pop(`<h2>Remove ${e(G.players.find(p => p.id === v)?.name)}?</h2>${B('remove2', 'Remove', '', v)}${NO}`),
   async remove2(v) { shut(); const mine = here().mine[v]; if (await send('remove', { id: v, token: mine })) { delete here().mine[v]; keep(); draw(); } },
   again: () => pop(`<h2>Deal again?</h2><p>Everyone gets a new card.</p>${B('again2', 'Yes, start over')}${NO}`), async again2() { shut(); view = ''; await send('reopen'); },
-  hostlink: () => copy(`${link}#host=${host()}`).then(() => msg('Copied. Send it to yourself, nobody else.')),
+  hostlink: () => copy(`${link}#host=${host()}`).then(ok => ok ? msg('Copied. Send it to yourself, nobody else.') : pop(`<h2>Copy this</h2><p>Send it to yourself, nobody else.</p><p class="sel">${link}#host=${host()}</p>${OK}`)),
   prize: k => pop(`<form id="pf" data-k="${k}"><h2><label for="pz">${PRIZES[k][0]}</label></h2><input id="pz" maxlength="120" autocomplete="off" placeholder="They win…" value="${e(G.prizes[k])}"><button>Save</button><button type="button" class="txt" data-a="pidea" data-v="${k}">Give me an idea</button></form>`), pidea(k) { $('pz').value = pick(PRIZES[k][1].filter(x => x !== $('pz').value)); },
   who(v) { who = v; draw(); },
   async open() { if (tearing) return; tearing = true; document.querySelector('.pack')?.classList.add('tear'); await new Promise(r => setTimeout(r, calm() ? 0 : 900)); tearing = false; here().opened = dealId(); who = meId(); keep(); draw(); },
