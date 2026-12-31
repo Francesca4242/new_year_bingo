@@ -78,10 +78,11 @@ const STEPS = [['name', 'What’s your bingo called?', 'Your friends will see th
 // Doreen says hello, once on each phone: after Start a game, or after joining from a link.
 let met = load('rb-met', false);
 const hello = () => screen(`<div class="bub down"><h1>I’m Doreen. Welcome to resolution bingo!</h1><p>Write your New Year’s resolutions. Your bingo card is full of your friends’. When they do one, you get a stamp. Get a line and you win!</p></div>`, `<div class="tarot">${doreen}</div>`, `<div class="kin"><figure>${thing(LOST[4][1])}<figcaption><b>Gerald</b>My cat</figcaption></figure><figure>${keith}<figcaption><b>Keith</b>My husband</figcaption></figure></div>${B('met', 'Hello, Doreen')}`);
+const allGames = () => Object.entries(groups).filter(([, g]) => g.name).reverse();
 const home = () => {
   if (setup && !met) return hello();
   if (setup) { const { i } = setup, [k, t, p, max] = STEPS[i]; return ask('start', say(`<h1><label for="nm">${t}</label></h1>${p ? `<p>${p}</p>` : ''}`), max, ['e.g. ' + pick(GAMES), 'e.g. ' + PRIZES.bingo[1][0], 'Your name'][i], i < 2 ? 'Next' : 'Start', `<div class="pair">${tx('stepback', 'Back')}${k === 'prize' ? tx('prizeidea', 'Give me an idea') + tx('skip', 'Skip') : ''}</div>`, setup[k]); }
-  const L = Object.entries(groups).filter(([, g]) => g.name).reverse();
+  const L = allGames();
   return screen(`${balls}<h1>New Year, New Bingo</h1><p><b>Resolution bingo with your friends.</b> Your card is full of their New Year’s resolutions.</p>`, `<button class="tarot" data-a="story" aria-label="Meet Mystic Doreen">${doreen}</button>`,
     `${B('start', 'Start a game')}${L.length ? B('games', L.length > 1 ? 'My games' : `Open ${e(L[0][1].name)}`, 'q', L.length > 1 ? '' : L[0][0]) : ''}<div class="pair">${B('how', 'How to play', 'txt')}${isApp() ? '' : B('getapp', 'Get the app', 'txt')}</div>`);
 };
@@ -280,6 +281,8 @@ function trial() {
 const V = { card, mine, play, wheel, tarot, orb: ball, tea, find, trial };
 
 // ---- Drawing the page ----
+const HOUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5L12 4l9 7.5M6 10v9.5h4.5V14h3v5.5H18V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 function draw() {
   if (!G) return;
@@ -289,7 +292,7 @@ function draw() {
   const asking = naming(), busy = asking || draft;
   if (busy) view = ''; else if (G.deal && !V[view] || !G.deal && view && view !== 'edit' && !PLAY.includes(view)) view = G.deal ? 'card' : '';
   const back1 = sub || !G.deal && view, fresh = draft && met && here().fresh;
-  $('bar').innerHTML = `${back1 ? B('go', '‹ Back', 'txt', sub ? from : '') : `<a class="logo" href="/">${e(G.name)}</a>`}${busy ? '' : `<button class="gear" data-a="menu" aria-label="Menu">${GEAR}</button>`}`;
+  $('bar').innerHTML = `${back1 ? B('go', '‹ Back', 'txt', sub ? from : '') : `<a class="home" href="/" aria-label="Main screen">${HOUSE}</a>${!busy && allGames().length > 1 ? `<button class="sw" data-a="games" aria-label="${e(G.name)}. Switch game"><span class="logo">${e(G.name)}</span>${DOWN}</button>` : `<span class="logo">${e(G.name)}</span>`}`}${busy ? '' : `<button class="gear" data-a="menu" aria-label="Menu">${GEAR}</button>`}`;
   $('nav').hidden = !G.deal || busy;
   $('nav').innerHTML = [['card', 'My card'], ['mine', 'I did one!'], ['play', 'Ask Doreen']].map(([k, t]) => `<button data-a="go" data-v="${k}" ${view === k || k === 'play' && sub ? 'aria-current="page"' : ''}>${t}</button>`).join('');
   const key = asking ? 'name' : draft && !met ? 'hello' : fresh ? '' : draft ? 'w' + draft.i + G.per : '';
@@ -324,7 +327,7 @@ function got(s) {
 function confetti(n) { if (!calm()) for (let i = 0; i < n; i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.cssText = `left:${Math.random() * 100}%;background:${['#a3202f', '#dba94a', '#0e5c5e', '#fffaf0'][i % 4]};animation-delay:${Math.random() * .8}s`; ($('dlg').open ? $('dlg') : document.body).append(c); setTimeout(() => c.remove(), 4000); } }
 
 // ---- The menu: everything you hardly ever need ----
-const menu = () => pop(`<div class="menu">${B('invite', 'Invite friends', 'q')}${B('prizes', 'Prizes', 'q')}${!G.deal && here().mine[meId()] ? B('edit', 'Edit my list', 'q') : ''}${B('how', 'How to play', 'q')}${isApp() ? '' : B('getapp', 'Get the app', 'q')}${host() ? B('hosting', 'Host settings', 'q') : ''}${B('shut', 'Close')}</div>`);
+const menu = () => pop(`<div class="menu">${allGames().length > 1 ? B('games', 'Switch game', 'q') : B('home', 'Main screen', 'q')}${B('invite', 'Invite friends', 'q')}${B('prizes', 'Prizes', 'q')}${!G.deal && here().mine[meId()] ? B('edit', 'Edit my list', 'q') : ''}${B('how', 'How to play', 'q')}${isApp() ? '' : B('getapp', 'Get the app', 'q')}${host() ? B('hosting', 'Host settings', 'q') : ''}${B('shut', 'Close')}</div>`);
 const hosting = () => pop(`<h2>Host settings</h2><div class="menu">${B('rename', 'Change the name', 'q')}${G.deal ? B('again', 'Deal again', 'q') : `<div class="step"><span>Resolutions each</span><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></div>${pretend() ? B('pretend', 'Add a pretend friend', 'q') : ''}${G.players.length ? B('people', 'Remove someone', 'q') : ''}${smallestPool(G.players) < 8 ? '' : B('deal', soon() ? 'Deal the cards now' : 'Deal the cards', 'q')}`}${B('hostlink', 'Use another phone', 'q')}${B('del', 'Delete this game', 'q')}${B('shut', 'Close')}</div>`);
 const prizes = () => pop(`<h2>Prizes</h2><div class="menu">${Object.entries(PRIZES).map(([k, [t]]) => `<${host() ? `button data-a="prize" data-v="${k}"` : 'div'} class="pz"><small>${t}</small><b>${e(G.prizes[k] || (host() ? 'Tap to choose' : 'Nothing yet'))}</b></${host() ? 'button' : 'div'}>`).join('')}${B('shut', 'Close')}</div>`);
 
@@ -362,7 +365,11 @@ const act = {
   lucky() { lucky = pick([...ARCANA.keys()]); draw(); confetti(12); }, seen() { here().luck = dealId(); lucky = null; keep(); draw(); },
   wonder(v) { shut(); newOrb(v); from = 'card'; view = 'orb'; draw(); },
   hunting() { shut(); hunt = null; from = 'play'; view = 'find'; draw(); },
-  games(v) { if (v) location.href = '/g/' + v; else pop(`<h2>My games</h2><div class="menu">${Object.entries(groups).filter(([, g]) => g.name).reverse().map(([c, g]) => B('games', `${e(g.name)} ${e(g.year)}`, 'q', c)).join('')}${B('shut', 'Close')}</div>`); },
+  home: () => location.href = '/',
+  games(v) {
+    if (v) return v === code ? shut() : location.href = '/g/' + v;
+    pop(`<h2>${code ? 'Switch game' : 'My games'}</h2><div class="menu">${allGames().map(([c, g]) => `<button class="q${c === code ? ' now' : ''}" data-a="games" data-v="${c}">${e(g.name)}<small>${c === code ? 'You’re here' : e(g.year)}</small></button>`).join('')}${code ? B('home', 'Main screen', 'q') : ''}${B('shut', 'Close')}</div>`);
+  },
   go(v) { from = 'play'; if (!PLAY.includes(v) || v === 'play') { hunt = court = orb = cup = cards = null; } if (v === 'card') who = null; view = v; draw(); },
   tocard() { shut(); view = 'card'; who = null; draw(); },
   prev() { hold(-1); draw(); }, idea() { $('g').value = pick(IDEAS.filter(x => !draft.goals.includes(x))); hold(); hi(); $('g').focus(); },
