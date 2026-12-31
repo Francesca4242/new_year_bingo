@@ -52,3 +52,9 @@ test('all 22 tarot cards are drawn, read and dealt without early repeats', async
   for (let i = 0; i < 22; i++) { assert.match(face(i), /<\/svg>$/); assert.ok(!/undefined|NaN/.test(face(i))); assert.ok(READINGS[i].every(Boolean)); }
   const d = deal(make(22, 4), 3); assert.equal(new Set(Object.values(d.arcana)).size, 22);
 });
+test('side games: everything asked for is on the shelves', async () => {
+  const { LOST, CLUTTER, CHARGES, SENTENCES, newHunt } = await import('../public/games.js'), { shuffle } = await import('../public/game.js');
+  for (let k = 0; k < 50; k++) { const h = newHunt(shuffle); assert.equal(h.spots.length, 30); assert.equal(new Set(h.want).size, 5); for (const w of h.want) assert.equal(h.spots.filter(s => s.l === w).length, 1); }
+  assert.ok([...LOST, ...CHARGES].every(x => x.length === 3 && x.every(Boolean)) && CLUTTER.every(x => x.length === 2));
+  for (let g = 0; g <= 5; g++) assert.ok(SENTENCES.some(x => g >= x[0]));
+});

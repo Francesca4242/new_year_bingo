@@ -58,7 +58,8 @@ dialog::backdrop{background:#22060be0}.mid{text-align:center}.mid p{margin-inlin
 /* The live room */
 .stage{display:grid;gap:14px 40px}.stage .strip{margin-bottom:0}
 @media(min-width:660px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}.stage .bubble{grid-column:1/-1;margin:0}.stage .wheelbox{grid-area:2/2}}
-@media(max-width:659px){#intro{display:block}#intro .tarot{float:left;width:116px;margin:0 16px 8px 0}#intro form{clear:left}#intro h1{font-size:32px}.env{width:76px;float:right;margin:0 0 6px 12px}}
+@media(max-width:659px){#intro{display:block}#intro .tarot{float:left;width:116px;margin:0 16px 8px 0}#intro form{clear:left}#intro h1{font-size:32px}}
+.waiting{max-width:560px;margin:0 auto 26px;text-align:center}.waiting .bubble{margin:0 0 14px}.inrow{display:flex;align-items:center;justify-content:center;gap:14px}.inrow .env{width:54px;margin:0;flex:none}.inrow h1{margin:0;font-size:clamp(26px,7vw,44px)}.waiting .strip{justify-content:center}.waiting .clock{margin:18px auto 0}.waiting #ask{min-height:0;margin:8px auto 0}
 .head{width:84px;flex:none}.bubble{display:flex;align-items:center;gap:14px;margin-top:20px}
 .bubble p{position:relative;margin:0;flex:1;background:#fffaf0;color:var(--ink);padding:12px 16px;border-radius:12px;min-height:74px;display:flex;flex-direction:column;justify-content:center;text-align:left}.bubble p b{color:var(--rose);font-size:15px}.bubble{margin:0 0 22px}.pap .bubble p{background:#fff;}.tag{display:inline-block;background:var(--gold);color:var(--ink);font-weight:800;padding:4px 12px;border-radius:4px;margin:0 0 10px}.sig{display:flex;align-items:center;gap:10px}.sig .head{width:46px}.sig.mid{justify-content:center}
 .bubble p::before{content:"";position:absolute;left:-9px;top:50%;width:18px;height:18px;margin-top:-9px;background:inherit;transform:rotate(45deg)}
@@ -76,7 +77,7 @@ dialog::backdrop{background:#22060be0}.mid{text-align:center}.mid p{margin-inlin
 .env{width:120px;margin-bottom:12px}.fresh .wax{transform-origin:60px 46px;animation:wax .6s .15s cubic-bezier(.5,0,.6,1) backwards}@keyframes wax{from{transform:scale(3.4);opacity:0}}
 .blink{transform-origin:150px 180px;animation:blink 4.5s infinite}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 .peek{font-weight:700;color:var(--rose)}
-#tray{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:var(--deep);border:2px solid var(--gold);border-radius:32px;padding:5px 8px;z-index:7}
+#tray{width:max-content;margin:18px auto 0;display:flex;gap:6px;background:var(--deep);border:2px solid var(--gold);border-radius:32px;padding:5px 8px;z-index:7}
 #tray button{background:none;box-shadow:none;font-size:26px;line-height:1;padding:6px 10px;border-radius:24px}#tray button:active{transform:scale(1.35)}
 .float{position:fixed;bottom:80px;z-index:8;pointer-events:none;text-align:center;font-size:46px;line-height:1;animation:rise 3.2s ease-out forwards}.float small{display:block;font-size:15px;font-weight:800;background:var(--ink);color:#fff;border-radius:8px;padding:3px 8px}
 @keyframes rise{0%{transform:translateY(20px) scale(.4);opacity:0}12%{transform:translateY(0) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translateY(-55vh) rotate(14deg);opacity:0}}
@@ -106,6 +107,16 @@ dialog::backdrop{background:#22060be0}.mid{text-align:center}.mid p{margin-inlin
 .fan{position:relative;height:270px;overflow:hidden}.fan div{position:absolute;left:50%;top:26px;width:130px;margin-left:-65px;transform-origin:50% 190%;transform:rotate(calc(var(--i)*8deg))}.fan svg{display:block;width:100%;border-radius:8px}
 .spread{display:grid;gap:26px;max-width:1000px;margin:0 auto 26px;text-align:center}.spread h3{margin:0 0 12px}.spread .tarot{max-width:230px}.spread.s1 .tarot{max-width:270px}.spread p{margin-top:16px}@media(min-width:660px){.spread.s3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .row.centre{justify-content:center}.invite{max-width:none;margin-top:20px;display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:20px;align-items:center}
+h1+.bubble,.mid+.bubble,.mid>h1+.bubble,h1+.dock{margin-top:16px}[data-a=spin]{cursor:pointer}
+.waiting .wheel{max-width:min(100%,480px,43vh)}@media(max-width:659px){.waiting .head{width:62px}.waiting .bubble p{padding:8px 14px;font-size:17px;line-height:1.25;min-height:88px}.waiting .bubble p b{font-size:14px}.waiting .bubble{margin-bottom:8px}.waiting #ask{font-size:18px;margin-top:2px}.inrow .env{width:42px}.dock{width:150px!important}}
+/* Side games */
+.backto{border-color:#ffffff66;margin-bottom:18px}.tiles{display:grid;gap:14px}@media(min-width:660px){.tiles{grid-template-columns:1fr 1fr}}
+.tile{display:grid;grid-template-columns:84px minmax(0,1fr);gap:18px;align-items:center;text-align:left;background:var(--paper,#f4e4c1);color:var(--ink);padding:16px;border-radius:12px;box-shadow:0 5px 0 #33070f}.tile .art{height:92px;display:grid;place-items:center}.tile svg{max-width:84px;height:92px}.tile b{display:block;font:22px/1.15 var(--deco);margin-bottom:5px}.tile small{font-size:16px;font-weight:500}
+.shelves{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:560px;margin:0 auto 20px;background:#17777a;border:8px solid #7a5230;border-radius:6px}.shelves>*{min-width:0;border-bottom:8px solid #7a5230;border-radius:0;aspect-ratio:1/1.24;display:flex;align-items:flex-end;justify-content:center;padding:0 2px;background:none;box-shadow:none}.shelves>:nth-last-child(-n+6){border-bottom:0}.shelves svg{width:100%;display:block;transform-origin:50% 100%;transform:translateX(var(--x)) rotate(calc(var(--r)*.6))}
+.shelves .hint svg,.headbtn.hint svg{animation:wobble .7s infinite}.shelves .hint{background:#ffd36b66}.headbtn{padding:0;background:none;box-shadow:none;flex:none;border-radius:40px}.headbtn.hint{background:#ffd36b66}
+.hunt{position:sticky;top:0;z-index:3;background:#5c0f1d;padding:10px 0;margin:0 0 10px}.hunt p{min-height:112px}.hunt strong{font:22px/1.15 var(--deco);margin-top:5px}.bubble.hunt{max-width:560px;margin-inline:auto}
+.dock{position:relative;width:190px;margin:0 auto 20px;background:#17777a;border:6px solid var(--gold);border-radius:8px;overflow:hidden}.dock svg{display:block;width:100%}.dock::after{content:"";position:absolute;inset:auto 0 0;height:34px;background:repeating-linear-gradient(90deg,#7a5230 0 16px,#5a3a1e 16px 20px);border-top:6px solid #7a5230}
+.dock b{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-12deg);white-space:nowrap;font:30px/1 var(--deco);padding:8px 14px;background:#fffaf0;color:var(--rose);border:4px solid;z-index:1;animation:dab .35s}.dock.off b{color:#0e5c5e}
 /* Magic. Only transform and opacity move, so phones stay smooth. */
 main{position:relative}
 .sky{position:fixed;inset:0;pointer-events:none}

@@ -1,5 +1,6 @@
 import { shuffle, stat, defaultYear, smallestPool, wheelNames } from './game.js';
 import { hero, doreen, head, back, face, ARCANA } from './tarot.js';
+import { LOST, CLUTTER, CHARGES, SENTENCES, thing, newHunt, keith } from './games.js';
 import { pick, TOPICS, SPOTS, READINGS, VERDICTS, SEALED, UNDO, SHUFFLE, EMPTY, REACT, WON, CALLS, FACTS, WHO, HINTS, ARRIVE, LEFT } from './doreen.js';
 import { wheelSvg, wheelFrame, target, ease, SPIN_MS } from './wheel.js';
 window.started = true; // tells boot.js all the files arrived
@@ -135,11 +136,11 @@ function paintWheel() {
   const N = spin ? spin.names : wheelNames([...G.players.map(p => p.name), ...(people || []).map(p => p.name)]).slice(0, 16), busy = spin && !spin.done;
   $('spin').innerHTML = wheelSvg(N, e); $('spin').setAttribute('transform', `rotate(${angle} 150 150)`);
   $('spinbtn').disabled = !!busy; $('spinbtn').textContent = busy ? 'Round it goes' : said ? 'Spin again' : 'Spin the wheel';
-  $('ask').textContent = said ? `Who’s most likely to ${said.q}` : 'While you’re waiting: Doreen’s wheel. Nothing to do with the bingo, she just likes it.';
+  $('ask').textContent = said ? `Who’s most likely to ${said.q}` : 'Tap the wheel. It’s only for a laugh.';
   $('verdict').textContent = said?.who ? said.who : busy ? `${said.by} gave it a shove` : '';
   $('verdict').className = said?.who ? 'say pop' : 'say';
 }
-const wheelBox = () => `<section class="wheelbox" aria-label="Doreen’s wheel"><p id="ask"></p>${wheelFrame}<p id="verdict" class="say" aria-live="polite"></p><button id="spinbtn" data-a="spin">Spin the wheel</button></section>`;
+const wheelBox = () => `<section class="wheelbox" aria-label="Doreen’s wheel"><p id="ask"></p><div data-a="spin">${wheelFrame}</div><p id="verdict" class="say" aria-live="polite"></p><button id="spinbtn" data-a="spin">Spin the wheel</button><div id="tray" role="group" aria-label="Send everyone a reaction">${REACTS.map(([m, t], i) => `<button data-a="react" data-v="${i}" aria-label="${t}" title="${t}">${m}</button>`).join('')}</div></section>`;
 const ballFor = (name, cls, sub) => `<li class="${cls}"><span class="num">${e([...name][0]?.toUpperCase())}</span><b>${e(name)}</b><small>${sub}</small></li>`;
 // Everyone sealed, plus anyone who has the page open and hasn't sealed yet.
 function crowd() {
@@ -186,10 +187,11 @@ const intro = () => `<section id="intro" data-deal="${!!G.deal}" class="two"><di
 function lobby() {
   const m = smallestPool(G.players), short = m < 8, mine = here().mine, tw = twin(), mineIn = mineIds().length > 0 || !!tw, k = Math.ceil(8 / G.per) + 1, soon = left() > 0 && left() < Infinity, first = G.players.find(p => mine[p.id]) || tw;
   const state = left() <= 0 ? 'Midnight’s been and gone and there still aren’t enough of you. The cards go out the second there are.' : short ? (G.players.length < k ? `You need at least ${k} people for this and you’ve got ${G.players.length}. Text someone.` : 'Not quite enough to go round. Get one more person in, or write a few more each.') : G.closes ? 'That’s enough people to play. Everyone else has until midnight.' : host() ? 'Wait till everyone’s in. Yes, even the one who’s always late.' : 'I’ll deal when my assistant gives me the nod. Get a drink.';
-  return `<div class="stage">${says(mineIn ? `That’s you done. I’ll deal the cards ${soon ? 'at midnight' : 'when everyone’s in'}. You just sit there and look pretty.` : `First job: press the gold button and write your ${G.per} resolutions. I’ll do the rest.`, 'id="natter"')}<div class="lead">${mineIn ? `<div class="env${sealedNow ? ' fresh' : ''}" aria-hidden="true"><svg viewBox="0 0 120 80"><rect x="2" y="2" width="116" height="76" rx="4" fill="#f4e4c1" stroke="#2b1210" stroke-width="3"/><path d="M3 4l57 42L117 4" fill="none" stroke="#2b1210" stroke-width="3"/><g class="wax"><circle cx="60" cy="46" r="17" fill="#a3202f" stroke="#2b1210" stroke-width="3"/><path d="M60 35l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#dba94a"/></g></svg></div><h1>You’re in, ${e(first.name)}</h1><p>${tw ? `There’s already a ${e(tw.name)} sealed on another phone. If that’s you, you’re sorted. If it isn’t, press “Add someone else” further down.` : `Yours are sealed. Nothing else to do until ${soon ? 'midnight' : 'the cards are dealt'} except nag the others and play with the wheel.`}</p>` : `<h1>${e(G.name)}: right then, ${e(G.year)}</h1><p>Write down ${G.per} things you’re going to do. Nobody can see them until the cards are dealt, except me, and I’ve said I won’t look.</p>`}
-  ${timer12()}<div class="row" style="margin:16px 0">${mineIn ? '<button data-a="invite">Get more people in</button>' : '<button data-a="add">Write my resolutions</button><button class="q" data-a="invite">Invite friends</button>'}</div>
-  <p class="sm">${state}</p><ul id="strip" class="strip" aria-label="Who’s here"></ul></div>${wheelBox()}</div>
-  <section class="pap room invite"><div><h2>Want your cards read?</h2><p>I do tarot in the back room. Come in as often as you like, tonight or in the middle of July.</p><button data-a="go" data-v="tarot">Have a reading</button></div><div class="tarot" aria-hidden="true">${back}</div></section>
+  return `${mineIn ? `<div class="waiting">${says(mineIn ? `That’s you done. I’ll deal the cards ${soon ? 'at midnight' : 'when everyone’s in'}. You just sit there and look pretty.` : `First job: press the gold button and write your ${G.per} resolutions. I’ll do the rest.`, 'id="natter"')}<div class="lead"><div class="inrow"><div class="env${sealedNow ? ' fresh' : ''}" aria-hidden="true"><svg viewBox="0 0 120 80"><rect x="2" y="2" width="116" height="76" rx="4" fill="#f4e4c1" stroke="#2b1210" stroke-width="3"/><path d="M3 4l57 42L117 4" fill="none" stroke="#2b1210" stroke-width="3"/><g class="wax"><circle cx="60" cy="46" r="17" fill="#a3202f" stroke="#2b1210" stroke-width="3"/><path d="M60 35l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#dba94a"/></g></svg></div><h1>You’re in, ${e(first.name)}</h1></div>${tw ? `<p>There’s already a ${e(tw.name)} sealed on another phone. If that’s you, you’re sorted. If it isn’t, press “Add someone else” further down.</p>` : ''}</div>
+  ${wheelBox()}${timer12()}<ul id="strip" class="strip" aria-label="Who’s here"></ul><p class="sm">${state}</p><div class="row centre lead"><button data-a="invite">Get more people in</button></div></div>` : `<div class="stage">${says(mineIn ? `That’s you done. I’ll deal the cards ${soon ? 'at midnight' : 'when everyone’s in'}. You just sit there and look pretty.` : `First job: press the gold button and write your ${G.per} resolutions. I’ll do the rest.`, 'id="natter"')}<div class="lead"><h1>${e(G.name)}: right then, ${e(G.year)}</h1><p>Write down ${G.per} things you’re going to do. Nobody can see them until the cards are dealt, except me, and I’ve said I won’t look.</p>
+  ${timer12()}<div class="row" style="margin:16px 0"><button data-a="add">Write my resolutions</button><button class="q" data-a="invite">Invite friends</button></div>
+  <p class="sm">${state}</p><ul id="strip" class="strip" aria-label="Who’s here"></ul></div>${wheelBox()}</div>`}
+  <section class="pap room invite"><div><h2>Bored of waiting?</h2><p>Have your tarot read, help me find my teeth or put Keith on trial. It’s all in Side games.</p><button data-a="go" data-v="side">See the side games</button></div><div class="tarot" aria-hidden="true">${back}</div></section>
   <div class="two top"><section class="pap"><h2>Sealed so far: ${G.players.length}</h2><ul>${G.players.map(p => `<li class="r"><span><b>${e(p.name)}</b><br><small>${p.count} sealed</small></span><span class="row">${mine[p.id] ? `<button class="q" data-a="edit" data-v="${e(p.id)}">Change mine</button>` : ''}${host() || mine[p.id] ? `<button class="q" data-a="ask-remove" data-v="${e(p.id)}">Remove</button>` : ''}</span></li>`).join('') || `<li class="r"><span>${EMPTY} Be the first.</span></li>`}</ul>
   ${mineIn ? '<p><button class="q" data-a="add">Add someone else on this phone</button></p>' : ''}</section>
   ${host() ? `<section class="pap"><h2>You’re my assistant</h2><p>You chase people up and choose the prizes. I do the bingo. Everyone else can’t see this bit.</p><div class="row sp" style="margin-top:12px"><b>Resolutions each</b><span class="step"><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></span></div><div class="row" style="margin-top:16px"><button ${soon ? 'class="q"' : ''} data-a="deal" ${short ? 'disabled' : ''}>${soon ? 'Deal early' : 'Shuffle and deal'}</button><button class="q" data-a="hostlink">Copy my host link</button></div><p class="sm">The host link is just for you. Anyone who has it can boss everyone about.</p></section>` : `<section class="pap"><h2>What happens next</h2><p>${mineIn ? `You’ve done your bit. ${soon ? 'Come back at midnight' : 'Come back once the cards are dealt'} and there’ll be a bingo pack here with your name on it.` : 'Write yours, then come back for your bingo pack.'}</p><p>It’s this same link all year, so don’t lose it.</p><p><button class="q" data-a="copylink">Copy the link</button></p></section>`}</div>
@@ -230,32 +232,53 @@ function standings() {
   return `<h1>${T[0].bingo < Infinity ? 'Somebody’s only gone and done it' : 'No bingo yet. Pull your fingers out'}</h1>${says('This is who’s winning. I keep score, so there’s no point arguing.')}<section class="pap"><ul style="margin:0">${T.map((s, i) => `<li style="padding:10px 0;${i ? 'border-top:1px solid var(--line)' : ''}"><div class="row sp"><h3>${e(s.p.name)}</h3><b>${status(s)}</b></div><div class="bar"><b style="width:${s.hit / s.of * 100}%"></b></div><small>${s.hit} of ${s.of} squares stamped, ${s.own} of ${s.p.goals.length} of their own done</small></li>`).join('')}</ul></section>${prizes({ bingo: first('bingo'), fortune: first('fort'), hero: mx ? T.filter(s => s.own === mx) : [] })}
   <div class="row" style="margin-top:26px"><button data-a="copytable">Copy standings as text</button><button class="q" data-a="invite">Copy group link</button>${host() ? '<button class="q" data-a="hostlink">Copy my host link</button><button class="q" data-a="ask-reopen">Add people or deal again</button>' : ''}</div>`;
 }
-const wheel = () => `<div class="mid"><h1>Doreen’s wheel</h1></div>${says('Nothing to do with the bingo. I got it off a man at the Legion and I like it.')}${wheelBox()}`;
+const wheel = () => `${out()}<div class="mid"><h1>Doreen’s wheel</h1></div>${says('Nothing to do with the bingo. I got it off a man at the Legion and I like it.')}${wheelBox()}`;
 // Doreen's back room: a tarot reading whenever you fancy one, before or after the deal. Kept on this phone only.
 let justTurned = -1;
 const newSpread = (n, topic) => { here().tarot = { topic, c: shuffle([...ARCANA.keys()]).slice(0, n), up: [], l: [Math.random(), Math.random(), Math.random()], w: Math.random() }; };
 const at = (L, x) => L[Math.floor(x * L.length)];
 function tarot() {
   const t = here().tarot, all = t && t.up.length === t.c.length;
-  if (!t) return `<div class="mid"><h1>Doreen’s back room</h1></div>${says('Shut the door, there’s a draught. I read tarot in here all year round, so come back whenever you like. It’s got nothing to do with who wins.')}
+  if (!t) return `${out()}<div class="mid"><h1>Doreen’s tarot table</h1></div>${says('Shut the door, there’s a draught. I read tarot in here all year round, so come back whenever you like. It’s got nothing to do with who wins.')}
   <section class="pap room"><fieldset><legend>What do you want to know about?</legend>${TOPICS.map(([n], i) => `<label class="chip"><input type="radio" name="topic" value="${i}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</fieldset><div class="row"><button data-a="spread" data-v="1">Draw one card</button><button data-a="spread" data-v="3">Draw three cards</button></div><p class="sm">One card’s a quick answer. Three gives you what’s been, what’s going on and what’s coming.</p></section><div class="fan" aria-hidden="true">${[...Array(7)].map((_, i) => `<div style="--i:${i - 3}">${back}</div>`).join('')}</div>`;
-  return `<div class="mid"><h1>${all ? 'There you are, then' : 'Pick it up, it won’t bite'}</h1></div>${all ? '' : says(t.up.length ? 'Go on, next one.' : t.c.length > 1 ? 'Tap a card to turn it over. Start wherever you like, I’m not fussy.' : 'Tap the card to turn it over.')}
+  return `${out()}<div class="mid"><h1>${all ? 'There you are, then' : 'Pick it up, it won’t bite'}</h1></div>${all ? '' : says(t.up.length ? 'Go on, next one.' : t.c.length > 1 ? 'Tap a card to turn it over. Start wherever you like, I’m not fussy.' : 'Tap the card to turn it over.')}
   <div class="spread s${t.c.length}">${t.c.map((c, i) => `<div>${t.c.length > 1 ? `<h3>${SPOTS[i]}</h3>` : ''}${t.up.includes(i) ? `<div class="tarot${justTurned === i ? ' flip' : ''}">${face(c)}${justTurned === i ? burst() : ''}</div><p>${at(READINGS[c], t.l[i])}</p>` : `<button class="tarot" data-a="turn" data-v="${i}" aria-label="Turn over card ${i + 1}">${back}</button>`}</div>`).join('')}</div>
   ${all ? `<div class="room">${says(at(TOPICS[t.topic][1], t.w))}</div><div class="row centre"><button data-a="respread">Draw again</button><button class="q" data-a="copytarot">Copy my reading</button><button class="q" data-a="leave">Ask about something else</button></div>` : ''}`;
 }
-const V = { tarot, cards, done, standings, wheel };
+// ---- Side games. Four silly things behind one tab, so the bingo itself stays simple. ----
+const SIDE = ['side', 'tarot', 'wheel', 'find', 'trial'];
+const out = () => '<button class="q backto" data-a="go" data-v="side">← All side games</button>';
+const side = () => `<h1>Side games</h1>${says('Just for a laugh, this lot. None of it counts towards the bingo, so you can’t break anything.')}
+  <div class="tiles">${[['find', 'Help Doreen find things', 'She’s lost five of them. Possibly six.', thing(LOST[4][1])], ['trial', 'Keith on trial', 'You’re the judge. He did it.', keith], ['wheel', 'The big wheel', 'It points at one of you. Everyone sees it.', `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="142" fill="#dba94a"/>${wheelSvg(['', '', '', '', '', '', '', ''], e)}</svg>`], ['tarot', 'Tarot reading', 'Any day of the year, as often as you like.', back]].map(([v, t, d, art]) => `<button class="tile" data-a="go" data-v="${v}"><span class="art">${art}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`;
+
+let hunt = null, court = null;
+function find() {
+  const h = hunt, last = h && h.got === h.want.length;
+  if (!h) return `${out()}<h1>Help Doreen find things</h1>${says('I can’t find a thing in this house. I’ll say what I’m after, you tap it on the shelves. If you get stuck, ask for a hint.')}<div class="row centre"><button data-a="hunt">Go on then, I’ll help</button></div>`;
+  if (h.end) { const t = Math.round((h.end - h.start) / 1000), best = here().find; return `${out()}<h1>They were on her head</h1>${says('Well, how was I meant to see them? I didn’t have my glasses on.')}<section class="pap room mid"><p>You found everything in</p><p class="say">${t} second${t === 1 ? '' : 's'}</p><p>${t <= best ? 'That’s your best yet.' : `Your best is ${best}.`} ${t < 25 ? 'Do you live here?' : t < 60 ? 'Quicker than Keith, and he put half of it there.' : 'Never mind. She’s been looking since Thursday.'}</p><div class="row centre"><button data-a="hunt">She’s lost them again</button></div></section>`; }
+  return `${out()}<div class="bubble hunt"><button class="headbtn${last && h.hint ? ' hint' : ''}" data-a="onhead" aria-label="Doreen’s head">${head}</button><p aria-live="polite"><b>${last ? 'Last one' : `Number ${h.got + 1} of 5`}</b><span>${e(h.say)}</span><strong>${last ? 'Where are my glasses?' : `Find ${LOST[h.want[h.got]][0]}.`}</strong></p></div>
+  <div class="shelves">${h.spots.map((s, i) => { const gone = s.l !== undefined && h.want.slice(0, h.got).includes(s.l); return gone ? '<span></span>' : `<button data-a="grab" data-v="${i}" class="${h.hint && !last && s.l === h.want[h.got] ? 'hint' : ''}" style="--x:${s.x}px;--r:${s.r}deg" aria-label="Thing ${i + 1}">${thing(s.l === undefined ? CLUTTER[s.c][0] : LOST[s.l][1])}</button>`; }).join('')}</div>
+  <div class="row centre"><button class="q" data-a="hint">Give me a hint</button></div>`;
+}
+function trial() {
+  const c = court;
+  if (!c) return `${out()}<h1>Keith on trial</h1><div class="dock">${keith}</div>${says('Right. I’m married to this. I’ll tell you what he’s done and you tell me if he’s guilty. Take your time, he’s not going anywhere.')}<div class="row centre"><button data-a="court">Start the trial</button></div>`;
+  if (c.i === 5) { const [, t, w] = SENTENCES.filter(x => c.g >= x[0]).pop(); return `${out()}<h1>${t}</h1><div class="dock">${keith}</div>${says(w)}<p class="mid">You found him guilty ${c.g} time${c.g === 1 ? '' : 's'} out of 5.</p><div class="row centre"><button data-a="court">He’s done more</button><button class="q" data-a="copytrial">Copy the verdict</button></div>`; }
+  const [did, yes, no] = CHARGES[c.q[c.i]];
+  return `${out()}<h1>Keith on trial</h1><div class="dock${c.a === null ? '' : c.a ? ' guilty' : ' off'}">${keith}${c.a === null ? '' : `<b>${c.a ? 'Guilty' : 'Let off'}</b>`}</div><p class="mid"><b>Crime ${c.i + 1} of 5</b></p>${says(e(c.a === null ? did : c.a ? yes : no))}<div class="row centre">${c.a === null ? '<button data-a="judge" data-v="1">Guilty</button><button class="q" data-a="judge" data-v="0">Let him off</button>' : `<button data-a="nextcrime">${c.i === 4 ? 'Hear the sentence' : 'What else has he done?'}</button>`}</div>`;
+}
+const V = { side, find, trial, tarot, cards, done, standings, wheel };
 function draw() {
   if (draft) return; // never redraw over somebody typing
   if (!myName()) { // new here: meet Doreen first
-    $('nav').hidden = true; $('tray').hidden = true;
+    $('nav').hidden = true;
     if ($('intro')?.dataset.deal !== String(!!G.deal)) { const v = $('who')?.value || ''; $('app').innerHTML = intro(); $('who').value = v; shown.clear(); }
     return room();
   }
-  $('tray').hidden = view === 'tarot' || !!G.deal && view !== 'wheel'; // it covers the cards otherwise
   $('nav').hidden = false;
-  $('nav').innerHTML = (G.deal ? [['cards', 'Cards'], ['done', 'Done it'], ['standings', 'Scores'], ['wheel', 'Wheel'], ['tarot', 'Tarot']] : [['cards', 'Waiting room'], ['tarot', 'Tarot reading']]).map(([k, t]) => `<button data-a="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${t}</button>`).join('');
+  $('nav').innerHTML = (G.deal ? [['cards', 'Cards'], ['done', 'Done it'], ['standings', 'Scores'], ['side', 'Side games']] : [['cards', 'Waiting room'], ['side', 'Side games']]).map(([k, t]) => `<button data-a="go" data-v="${k}" ${view === k || k === 'side' && SIDE.includes(view) ? 'aria-current="page"' : ''}>${t}</button>`).join('');
   const f = document.activeElement?.dataset, a = f?.a, v = f?.v, sl = document.querySelector('.tabs')?.scrollLeft;
-  $('app').innerHTML = G.deal || view === 'tarot' ? V[view]() : lobby();
+  $('app').innerHTML = G.deal || SIDE.includes(view) ? V[view]() : lobby();
   const t = document.querySelector('.tabs'); if (t && sl) t.scrollLeft = sl;
   if (!$('strip')) shown.clear();
   room(); if ($('spin')) paintWheel(); hi();
@@ -266,8 +289,9 @@ function got(s) {
   if (JSON.stringify(s) === JSON.stringify(G)) return;
   const old = G; dabs = new Set(old?.deal && s.deal ? Object.keys(s.wins).filter(i => !old.wins[i]) : []); G = s; document.title = `${G.name} · New Year, New Bingo`; keep(); draw(); dabs.clear();
   if (old && !old.deal && s.deal && s.closes && left() <= 0 && left() > -60000) {
-    pop(`<div class="mid"><span class="num big">12</span><h1>Eyes down! Happy New Year!</h1>${says('I’ve dealt the cards and there’s a pack with your name on it. No changing your mind now.')}<p><i>Give someone a kiss. Not Keith.</i></p><div class="row"><button data-a="shut">Where’s my pack?</button></div></div>`); confetti();
+    pop(`<div class="mid"><span class="num big">12</span><h1>Eyes down! Happy New Year!</h1>${says('I’ve dealt the cards and there’s a pack with your name on it. No changing your mind now.')}<p><i>Give someone a kiss. Not Keith.</i></p><div class="row"><button data-a="topack">Where’s my pack?</button></div></div>`); confetti();
   }
+  else if (old && !old.deal && s.deal && SIDE.includes(view)) pop(`<div class="mid"><h1>The cards are out!</h1>${says('Put that down, love. I’ve dealt, and there’s a bingo pack with your name on it.')}<div class="row"><button data-a="topack">Where’s my pack?</button></div></div>`);
   if (!old?.deal || !s.deal || JSON.stringify(old.deal) !== JSON.stringify(s.deal)) return;
   const fresh = Object.keys(s.wins).filter(i => !old.wins[i]);
   if (fresh.length === 1) call(fresh[0], old.wins); else if (fresh.length) msg(`${fresh.length} more done while you were out.`);
@@ -283,10 +307,10 @@ function confetti() {
   for (let i = 0; i < 40; i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.cssText = `left:${Math.random() * 100}%;background:${['#a3202f', '#dba94a', '#0e5c5e', '#fffaf0'][i % 4]};animation-delay:${Math.random()}s`; $('dlg').append(c); setTimeout(() => c.remove(), 4000); }
 }
 const pull = () => { if (draft && $('f')) { draft.name = $('nm').value; draft.goals = [...document.querySelectorAll('.g')].map(x => x.value); } };
-const write = d => { draft = d; filled = false; sealing = ''; $('tray').hidden = true; $('nav').hidden = true; $('app').innerHTML = form(); (d.name ? $('g0') : $('nm')).focus(); room(); hi(); scrollTo(0, 0); };
+const write = d => { draft = d; filled = false; sealing = ''; $('nav').hidden = true; $('app').innerHTML = form(); (d.name ? $('g0') : $('nm')).focus(); room(); hi(); scrollTo(0, 0); };
 const mark = id => { const d = !G.wins[id]; return send('mark', { goal: id, done: d }).then(r => { if (r && !d) msg(pick(UNDO)); }); };
 const act = {
-  shut, fact() { deck.push(deck.shift()); $('fact').innerHTML = factBody(); }, add: () => write({ name: mineIds().length ? '' : myName(), goals: [] }), cancel() { draft = null; draw(); }, spin: () => shout({ t: 'spin' }), demo() { demo = (demo + 1) % 3; $('demo').innerHTML = demoBody(); }, copylink: () => copy(link, 'Copied. Put it somewhere sensible.'),
+  shut, fact() { deck.push(deck.shift()); $('fact').innerHTML = factBody(); }, add: () => write({ name: mineIds().length ? '' : myName(), goals: [] }), cancel() { draft = null; draw(); }, spin: () => $('spinbtn')?.disabled || shout({ t: 'spin' }), demo() { demo = (demo + 1) % 3; $('demo').innerHTML = demoBody(); }, copylink: () => copy(link, 'Copied. Put it somewhere sensible.'),
   spread(v) { newSpread(+v, +document.querySelector('[name=topic]:checked').value); keep(); draw(); scrollTo(0, 0); },
   turn(v) { const t = here().tarot; if (t.up.includes(+v)) return; t.up.push(+v); justTurned = +v; keep(); draw(); justTurned = -1; if (t.up.length === t.c.length) shout({ t: 'tarot', c: t.c[+v] }); },
   respread() { newSpread(here().tarot.c.length, here().tarot.topic); keep(); draw(); scrollTo(0, 0); },
@@ -294,7 +318,21 @@ const act = {
   copytarot() { const t = here().tarot; copy(`Mystic Doreen’s read my cards.\n${t.c.map((c, i) => `${t.c.length > 1 ? SPOTS[i] + ': ' : ''}${at(READINGS[c], t.l[i])}`).join('\n')}\n${at(TOPICS[t.topic][1], t.w)}`, 'Copied. Show someone.'); },
   async open() { if (tearing) return; tearing = true; document.querySelector('.pack')?.classList.add('tear'); await new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 900)); tearing = false; here().opened = dealId(); who = meId(); keep(); draw(); scrollTo(0, 0); }, react: v => shout({ t: 'react', k: +v }),
   async edit(v) { const r = await send('mine', { id: v, token: here().mine[v] }); if (r) write({ id: v, name: G.players.find(p => p.id === v).name, goals: r.goals.map(g => g.text) }); },
-  go(v) { view = v; draw(); scrollTo(0, 0); }, who(v) { who = v; draw(); },
+  topack() { shut(); view = 'cards'; draw(); scrollTo(0, 0); },
+  hunt() { hunt = newHunt(shuffle); hunt.start = Date.now(); hunt.say = 'Right, eyes peeled.'; draw(); scrollTo(0, 0); },
+  grab(v) {
+    const h = hunt, s = h.spots[v], last = h.got === h.want.length;
+    if (last) h.say = pick(['They’re not over there. I’ve looked.', 'No. And why’s everybody staring at my forehead?', 'Those aren’t glasses. I don’t think. I can’t see.']);
+    else if (s.l === h.want[h.got]) { h.say = LOST[s.l][2]; h.got++; h.hint = false; }
+    else h.say = s.l === undefined ? CLUTTER[s.c][1] : `That’s ${LOST[s.l][0]}. Handy, but not what I asked for.`;
+    draw();
+  },
+  hint() { hunt.hint = true; if (hunt.got === hunt.want.length) hunt.say = 'Keith’s pointing at my head and laughing. I don’t know why.'; draw(); if (hunt.got === hunt.want.length) scrollTo(0, 0); },
+  onhead() { const h = hunt; if (h.got < h.want.length) h.say = 'Get off, I’ve just had this set.'; else { h.end = Date.now(); const t = Math.round((h.end - h.start) / 1000); here().find = Math.min(here().find || Infinity, t); keep(); confetti(); scrollTo(0, 0); } draw(); },
+  court() { court = { q: shuffle([...CHARGES.keys()]).slice(0, 5), i: 0, g: 0, a: null }; draw(); scrollTo(0, 0); },
+  judge(v) { if (court.a !== null) return; court.a = +v; court.g += +v; court.t = Date.now(); draw(); }, nextcrime() { if (Date.now() - court.t < 500) return; court.i++; court.a = null; draw(); scrollTo(0, 0); },
+  copytrial() { const [, t, w] = SENTENCES.filter(x => court.g >= x[0]).pop(); copy(`I put Doreen’s husband Keith on trial. Verdict: ${t}. “${w}”`, 'Copied. He’ll never live it down.'); },
+  go(v) { if (v === 'side') { hunt = null; court = null; } view = v; draw(); scrollTo(0, 0); }, who(v) { who = v; draw(); },
   per: v => send('per', { per: G.per + +v }),
   idea() { const i = [...document.querySelectorAll('.g')], t = i.find(x => !x.value.trim()), o = IDEAS.filter(x => !i.some(y => y.value === x)); if (!t) return msg('They’re all full. Rub one out first.'); t.value = o[Math.floor(Math.random() * o.length)]; t.focus(); },
   async invite() { if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: 'New Year, New Bingo', text: `${G.name} are doing New Year bingo. Get your resolutions in`, url: link }); } catch (x) { if (x.name === 'AbortError') return; } await copy(link); },
@@ -330,7 +368,6 @@ document.addEventListener('submit', async ev => {
 });
 const sorry = t => { $('app').innerHTML = `<div class="two"><div><h1>Doreen can’t find it</h1><p>${e(t)}</p><p><a style="color:inherit" href="/">Back to the start</a></p></div><div class="tarot">${back}</div></div>`; };
 document.addEventListener('input', () => { if (draft) { pull(); hi(); room(); } });
-$('tray').innerHTML = REACTS.map(([m, t], i) => `<button data-a="react" data-v="${i}" aria-label="${t}" title="${t}">${m}</button>`).join('');
 let timer, beat;
 function connect() {
   clearTimeout(timer);
