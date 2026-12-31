@@ -102,7 +102,7 @@ export class Group extends DurableObject {
       case 'mine':
         return mine ? { readOnly: true, data: { goals: p.goals } } : { error: 'You can only change these on the phone you wrote them on.', status: 403 };
       case 'seal': {
-        if (s.deal) return { error: 'The cards are already dealt. Ask the host to deal again.' };
+        if (s.deal) return { error: 'The cards are already dealt. You’ll have to watch this one.' };
         if (b.id && !mine) return { error: 'You can only change these on the phone you wrote them on.', status: 403 };
         const name = text(b.name, 24), texts = (Array.isArray(b.goals) ? b.goals : []).slice(0, 8).map(g => text(g, 70)).filter(Boolean);
         if (!name) return { error: 'You’ve forgotten your name.' };

@@ -6,12 +6,12 @@ export function deadline(closes, year, now = Date.now()) {
   const h = 3600e3, utc = Date.UTC(year, 0, 1);
   return Number.isInteger(closes) && closes > now && closes >= utc - 14 * h && closes <= utc + 12 * h ? closes : null;
 }
-// Names on the wheel: everyone in the group, topped up with Doreen's lot so it is never empty.
-const LOCALS = ['Keith', 'Maureen', 'Gerald', 'Pat', 'Big Sandra', 'The boiler man'];
+// Names on the wheel. A small group goes round more than once, so there are always at least six slices.
 export function wheelNames(names) {
   const seen = new Set(), out = [];
   for (const n of names) if (n && !seen.has(n.toLowerCase())) { seen.add(n.toLowerCase()); out.push(n); }
-  for (const n of LOCALS) if (out.length < 6 && !seen.has(n.toLowerCase())) out.push(n);
+  if (!out.length) out.push('Nobody');
+  const one = [...out]; while (out.length < 6) out.push(...one);
   return out;
 }
 export const need = size => size === 3 ? 8 : size * size; // 3x3 has a free centre

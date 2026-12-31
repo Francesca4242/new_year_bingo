@@ -1,0 +1,92 @@
+// Every word that isn't a button. Keep them short.
+export const pick = a => a[Math.floor(Math.random() * a.length)];
+// Who Doreen is. Only shown to people who tap her.
+export const STORY = [
+  ['I’m Mystic Doreen', 'I call the bingo and I see the future. Mostly on Thursdays.', 'head'],
+  ['How I got the gift', 'I fell off a donkey in Skegness in 1974. I’ve known things ever since.', 'ball'],
+  ['That’s Gerald', 'He’s my cat. He only bites liars.', 'cat'],
+  ['And that’s Keith', 'My husband. He started the bathroom in 2011. We’ve got a tap.', 'keith']];
+export const HINTS = ['Run 10k', 'Go to Portugal', 'Learn to make a curry', 'Fix the bathroom door', 'Read a whole book', 'Swim in a lake', 'Ring Mum every Sunday', 'Do the splits'];
+export const IDEAS = ['Run 5k without crying', 'Read 12 books', 'Cook dinner for six people', 'Go somewhere I’ve never been', 'Swim in the sea', 'A month with no takeaway', 'Go to the dentist', 'See a sunrise on purpose', 'Finish that online course', 'Host a dinner party', 'Go to a gig on my own', 'Grow a vegetable and eat it', 'Beat a child at chess', 'Post ten real letters', 'Learn a song on the ukulele', 'Put up the shelf', 'Try a new sport', 'Delete 5,000 photos', 'Use the bread maker', 'Do a cartwheel'];
+export const PRIZES = {
+  bingo: ['First bingo', ['Picks next year’s party theme', 'Everyone cooks them dinner', 'An ugly ornament they have to display', 'The pot. A fiver each']],
+  fortune: ['First fortune to come true', ['Picks the film every time for a year', 'A mystery present from the kitchen', 'Everyone sings to them', 'Sets everyone an extra resolution']],
+  hero: ['Did the most of their own', ['A toast and a very short speech', 'One favour from everybody', 'Breakfast made by whoever came last', 'Picks the next day out']]
+};
+// Pretend players, for trying it out or making up the numbers.
+export const PRETEND = {
+  'Pretend Pam': ['Win a pub quiz', 'Learn to juggle', 'Go camping', 'Bake a wedding cake', 'Get a tattoo', 'Meet a llama', 'Write a poem', 'Try goat yoga'],
+  'Pretend Pete': ['Run a marathon', 'Tidy the garage', 'Eat a whole lettuce', 'Learn Spanish', 'Climb a hill', 'Build a table', 'Try sushi', 'Grow a moustache'],
+  'Pretend Priya': ['See the Northern Lights', 'Learn the drums', 'Ride a horse', 'Give up crisps', 'Paint the hall', 'Go to the opera', 'Knit a jumper', 'Do a pull-up'] };
+export const WHO = ['give up by the 3rd of January?', 'buy all the gear and never use it?', 'say “it’s basically the same thing” when it isn’t?', 'actually do all of theirs, the show-off?', 'cry at an advert this year?', 'forget they ever played this?', 'get a haircut they regret?', 'turn up in the wrong week?', 'start a podcast?', 'end up on the local news?', 'still have their Christmas tree up in March?', 'fall asleep before midnight?', 'get barred from a garden centre?', 'adopt a cat by accident?', 'text their ex tonight?', 'win the lottery and not tell us?', 'say “new year, new me” with a straight face?', 'lose their phone by Friday?', 'get stuck in a wetsuit?', 'argue with a self-checkout?', 'come first and never shut up about it?'];
+export const READINGS = ['Something good’s coming. Buy a raffle ticket.',
+  'Lots of fun. Wear sun cream.',
+  'There’s a secret. It’s about cheese.',
+  'It could go either way. Sorry.',
+  'Somebody fancies you.',
+  'A surprise. Check your insurance.',
+  'You’ll finish something. Finally.',
+  'You can do it. Try not to look shocked.',
+  'A fresh start. Bring a coat.',
+  'Trust your gut. Not about kebabs.',
+  'Treat yourself. The nice biscuits.',
+  'Someone’s being bossy. Is it you?',
+  'Ask someone older. They’ve been waiting.',
+  'You’re going places. Check for engineering works.',
+  'You’re stronger than you think. Except with jars.',
+  'Have a night in.',
+  'You’ll get what you deserve. In a good way.',
+  'Look at it another way up.',
+  'Something’s ending. Probably the milk.',
+  'A bit of everything. Drink some water.',
+  'You’ll be tempted. Go on, then.',
+  'Wake up! It’s time.'];
+export const TIMES = ['Your past', 'Right now', 'Your future'];
+// [topic, fact, optional month-day when it is shown first]. All checked: keep "said to" wording where historians hedge.
+export const FACTS = [
+  ['Old new years', 'In England and Wales, New Year’s Day used to be 25 March, known as Lady Day. It stayed that way from 1155 until 1752.', '3-25'],
+  ['Old new years', 'That made 24 March the old New Year’s Eve in England. Elizabeth I died on it in 1603, which people at the time still called 1602.', '3-24'],
+  ['Old new years', 'Lady Day is the feast of the Annunciation, when the angel Gabriel told Mary she’d have a baby. It falls exactly nine months before Christmas.', '3-25'],
+  ['Old new years', 'When England moved New Year to 1 January, 1751 was cut short. It began on 25 March, ended on 31 December and lasted only 282 days.'],
+  ['Old new years', 'In 1752, Britain also skipped 11 days to fix its calendar. Wednesday 2 September was followed by Thursday 14 September.'],
+  ['Old new years', 'The UK tax year starts on 6 April because of Lady Day. The old 25 March start was shifted to make up for the days lost in the calendar change.', '4-6'],
+  ['Old new years', 'Scotland moved New Year’s Day to 1 January in 1600, but England waited until 1752. For a century and a half, crossing the border in February could change the year.'],
+  ['Old new years', 'In the Gwaun Valley in Wales, people still celebrate the old New Year, Hen Galan, on 13 January. Children go door to door singing for sweets or money.', '1-13'],
+  ['Old new years', 'Nowruz, the Persian new year, begins at the spring equinox. Families set a table with seven things that start with the letter S.', '3-20'],
+  ['Old new years', 'Ethiopia’s new year usually falls on 11 September. Its calendar has 13 months and runs seven to eight years behind most of the world’s.', '9-11'],
+  ['New Year’s Eve', 'In Ecuador, people burn stuffed dolls on New Year’s Eve to say goodbye to the old year. Some are made to look like politicians or celebrities.'],
+  ['New Year’s Eve', 'In Greece, a coin is baked into the New Year cake. Whoever finds it is said to have good luck all year.'],
+  ['New Year’s Eve', 'In 1994, some islands in Kiribati had no 31 December. They jumped straight to 1 January 1995 when the date line moved.'],
+  ['New Year’s Eve', 'Samoa skipped 30 December 2011 altogether by switching sides of the date line. People went to bed on Thursday and woke up on Saturday.'],
+  ['New Year’s Eve', 'Christmas was banned in Scotland in 1640 and only became a public holiday there in 1958. That’s a big part of why Hogmanay is such a party.'],
+  ['New Year’s Eve', 'Robert Burns sent “Auld Lang Syne” to a publisher in 1788, saying he’d taken it down from an old man. It was first printed with a different tune.'],
+  ['Resolutions', 'On 31 December 1661, the diarist Samuel Pepys swore off wine and plays. He was drinking wine again before January was out.'],
+  ['Resolutions', 'Pepys once decided a new theatre didn’t count towards his no-plays vow, because it hadn’t been built when he made it.'],
+  ['Predicting the future', 'Before a sea battle in 249 BC, a Roman commander’s sacred chickens refused to eat, a terrible omen. The story goes that he threw them overboard, saying “let them drink”. He lost.'],
+  ['Predicting the future', 'King Croesus asked the oracle at Delphi if he should attack Persia. She said he’d destroy a great empire. According to Herodotus, he did: his own.'],
+  ['Predicting the future', 'The oldest known Chinese writing is on oracle bones: ox bones and turtle shells used to ask about the future over 3,000 years ago.'],
+  ['Predicting the future', 'The Etruscans predicted the future from sheep’s livers. A bronze practice liver survives in Italy, labelled with the names of the gods.'],
+  ['Predicting the future', 'Paul the Octopus correctly picked the winner of eight matches at the 2010 World Cup, including the final.'],
+  ['Predicting the future', 'In 1995, the engineer Bob Metcalfe predicted the internet would collapse within a year. It didn’t, so he put his article in a blender with water and ate it.'],
+  ['New Year’s Eve', 'In Spain, people eat 12 grapes at midnight, one for each month, in time with the bells.'],
+  ['New Year’s Eve', 'In Denmark, throwing plates at your loved ones’ homes is meant to bring them luck.'],
+  ['New Year’s Eve', 'In Colombia, people walk an empty suitcase round the block in the hope of a year full of travel.'],
+  ['New Year’s Eve', 'In Brazil, many people wear white and head for the beach, where some jump over seven waves.'],
+  ['New Year’s Eve', 'In Scotland, the first person through your door after midnight brings gifts such as coal, shortbread or whisky. Tall, dark-haired men are traditionally the luckiest.'],
+  ['New Year’s Eve', 'In Japan, temple bells ring 108 times to drive away 108 worldly passions, including greed and envy.'],
+  ['New Year’s Eve', 'In Japan, people eat long soba noodles at the year’s end. The length is a wish for a long life, and they snap easily, to cut off bad luck.'],
+  ['New Year’s Eve', 'The first Times Square ball dropped in 1907. It was iron and wood, weighed 700 pounds and carried 100 light bulbs.'],
+  ['New Year’s Eve', 'The Times Square ball wasn’t dropped in 1942 or 1943, because of wartime light restrictions.'],
+  ['Resolutions', 'The Babylonians are often said to have made the first new year promises, about 4,000 years ago. They vowed to pay debts and return things they’d borrowed.'],
+  ['Resolutions', 'For the Babylonians, the new year began in March, when crops were planted.'],
+  ['Resolutions', 'January is named after Janus, the Roman god who could look back at the old year and forward to the new.'],
+  ['Resolutions', 'In one 2002 study, 46% of people who made a resolution were still succeeding six months later. Among people who wanted to change but didn’t make one, it was 4%.'],
+  ['Resolutions', 'One of the earliest known mentions of “new year resolutions” is in a Boston newspaper from 1813.'],
+  ['Fortune telling', 'Tarot began as a card game in 15th-century Italy. There’s no sign of it being widely used for fortunes until the late 1700s.'],
+  ['Fortune telling', 'A Frenchman called Jean-Baptiste Alliette was among the first to give tarot cards fortune-telling meanings. He worked as Etteilla, his surname backwards.'],
+  ['Fortune telling', 'The most famous tarot deck was drawn by the artist Pamela Colman Smith around 1909, and named after the publisher and the man who commissioned it.'],
+  ['Fortune telling', 'John Dee, adviser to Elizabeth I, is said to have called up spirits with a black mirror. It’s in the British Museum, and tests show the stone came from Mexico.'],
+  ['Fortune telling', 'At New Year in Finland, people melt a little tin, drop it in cold water and read their future in the shape.'],
+  ['Fortune telling', 'A Magic 8 Ball has 20 answers: ten yes, five no and five that won’t commit.'],
+  ['Fortune telling', 'The man behind the Magic 8 Ball, Albert Carter, was the son of a clairvoyant from Cincinnati.'],
+  ['Fortune telling', 'Fortune cookies probably started in Japan. Crackers with fortunes were being made near Kyoto in the 1870s.']];

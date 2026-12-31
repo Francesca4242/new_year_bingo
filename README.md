@@ -16,20 +16,24 @@ Every push to `main` is tested and deployed by GitHub Actions, once the reposito
 - Each group is its own Durable Object, reached only by its unguessable link. Groups cannot see each other.
 - Resolutions are not sent to anyone else's browser until the host deals.
 - Midnight at the start of the year, in the host's time zone, is the deadline. The Worker deals by itself then (a Durable Object alarm), and stamps are refused before it. Groups for the current year have no deadline, which is handy for trying it out.
-- New groups default to the coming year (this year until June, next year from July), and the host can pick another.
+- New groups default to the coming year (this year until June, next year from July), and nobody has to choose.
 - There are no accounts. The host's key lives in their browser, so save the host link somewhere private.
 - After the deal, anyone with the group link can stamp or undo a resolution. It runs on trust.
 
 `npm run dev` runs it locally and `npm test` checks the dealing and scoring.
 
-## Tarot
+## Rules for the screens
 
-The Tarot page is open all year, before and after the deal. Readings are kept on the reader's own phone. All 22 cards are drawn in `public/tarot.js`; only add new ones to the end of the list, because dealt cards remember their position.
+- Every screen fits a phone without scrolling, down to 320 x 568, and has one main button.
+- Keep words short. They all live in `public/words.js`.
+- Things you hardly ever need go in the menu, top right.
 
-## Doreen's services
+## Play
 
-The wheel, tarot, crystal ball, tea leaves (`public/tea.js`), Help Doreen find things and Keith on trial all live behind the one Ask Doreen tab, and none of them affect the bingo. The jokes and pictures for the last three are in `public/games.js`.
+The wheel, tarot, crystal ball, tea leaves, lost things and odd facts are there all year and don't affect the bingo. Pictures are in `public/games.js`, `public/tea.js` and `public/tarot.js`. Only add new tarot cards to the end of the list, because dealt cards remember their position. A fun fact also pops up when you finish your list, and behind the Fun fact button.
+
+Tapping Doreen tells you who she is (`STORY` in `public/words.js`), and leads to a hidden game. Nowhere else should mention her family.
 
 ## Not enough people?
 
-Whoever set the group up can let Keith, Maureen and Gerald sit in as players. Handy for pairs, or for trying it out on your own.
+Whoever started the game can add up to three pretend friends. Handy for pairs, or for trying it out on your own.
