@@ -2,6 +2,8 @@ import { shuffle, stat, defaultYear, smallestPool, wheelNames } from './game.js'
 import { hero, doreen, head, back, face } from './tarot.js';
 import { pick, READINGS, VERDICTS, SEALED, UNDO, SHUFFLE, EMPTY, REACT, WON, CALLS, FACTS, WHO, HINTS, ARRIVE, LEFT } from './doreen.js';
 import { wheelSvg, wheelFrame, target, ease, SPIN_MS } from './wheel.js';
+window.started = true; // tells boot.js all the files arrived
+try { sessionStorage.removeItem('rb-retry'); } catch { }
 const $ = i => document.getElementById(i), e = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
