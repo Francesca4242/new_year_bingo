@@ -9,6 +9,12 @@ const rand = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => ABC[b 
 const text = (v, max) => typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '';
 const PRIZES = ['bingo', 'fortune', 'hero'];
 
+const list = env => env.LIST.get(env.LIST.idFromName('all'));
+async function same(a, b) {
+  const h = v => crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(v ?? '')));
+  return crypto.subtle.timingSafeEqual(await h(a), await h(b));
+}
+
 export default {
   async fetch(req, env) {
     const { pathname } = new URL(req.url);
@@ -22,13 +28,33 @@ export default {
       const closes = env.TEST_CLOCK ? (b.closes > Date.now() ? b.closes : null) : deadline(b.closes, year);
       const code = rand(12), host = rand(24);
       await env.GROUPS.get(env.GROUPS.idFromName(code)).create(name, host, year, closes);
+      await list(env).add(code);
       return json({ code, host });
+    }
+    // The owner's page: every game, and a way to delete any of them. Needs the ADMIN_KEY secret.
+    if (pathname === '/api/admin' && req.method === 'POST') {
+      const ip = req.headers.get('CF-Connecting-IP') || 'local', b = await req.json().catch(() => null);
+      if (!env.ADMIN_KEY || !(await same(b?.key, env.ADMIN_KEY))) {
+        if (env.NEW_LIMIT && !(await env.NEW_LIMIT.limit({ key: 'admin ' + ip })).success) return fail('Too many goes. Give it a minute.', 429);
+        return fail('That isn’t the right key.', 403);
+      }
+      const group = c => env.GROUPS.get(env.GROUPS.idFromName(c));
+      if (b.op === 'delete' && /^[2-9a-z]{12}$/.test(b.code)) { await group(b.code).wipe(); await list(env).drop(b.code); }
+      const games = await Promise.all((await list(env).all()).map(async c => ({ code: c, ...await group(c).brief() })));
+      return json({ games: games.filter(g => g.name) });
     }
     const m = pathname.match(/^\/api\/g\/([2-9a-z]{12})(\/ws)?$/);
     if (m) return env.GROUPS.get(env.GROUPS.idFromName(m[1])).fetch(req);
     return fail('Not found.', 404);
   }
 };
+
+// Which games exist, so the owner can find and delete them. Only their codes.
+export class List extends DurableObject {
+  async add(code) { await this.ctx.storage.put(code, Date.now()); }
+  async drop(code) { await this.ctx.storage.delete(code); }
+  async all() { return [...await this.ctx.storage.list({ limit: 500 })].sort((a, b) => b[1] - a[1]).map(([c]) => c); }
+}
 
 export class Group extends DurableObject {
   constructor(ctx, env) {
@@ -38,7 +64,7 @@ export class Group extends DurableObject {
   }
 
   async create(name, host, year, closes) {
-    this.s = { name, host, year, closes, per: 5, players: [], wins: {}, seen: {}, prizes: {}, deal: null };
+    this.s = { name, host, year, closes, per: 5, players: [], wins: {}, seen: {}, prizes: {}, deal: null, listed: true };
     await this.ctx.storage.put('state', this.s);
     if (closes) await this.ctx.storage.setAlarm(closes);
   }
@@ -50,6 +76,9 @@ export class Group extends DurableObject {
     this.s = undefined;
     for (const ws of this.ctx.getWebSockets()) try { ws.close(1000, 'deleted'); } catch { }
   }
+
+  // For the owner's page. No resolutions.
+  brief() { return this.s ? { name: this.s.name, year: this.s.year, players: this.s.players.length } : {}; }
 
   // Midnight. Cloudflare wakes the group up even if nobody has the page open.
   async alarm() {
@@ -80,6 +109,8 @@ export class Group extends DurableObject {
 
   async fetch(req) {
     if (!this.s) return fail('There’s no group at this link. Has a bit of it been chopped off?', 404);
+    const code = new URL(req.url).pathname.split('/')[3];
+    if (!this.s.listed) { await list(this.env).add(code); if (this.s) { this.s.listed = true; await this.ctx.storage.put('state', this.s); } } // games from before the list existed
     if (new URL(req.url).pathname.endsWith('/ws')) {
       if (req.headers.get('Upgrade') !== 'websocket') return fail('Expected a websocket.', 426);
       const [client, server] = Object.values(new WebSocketPair());
@@ -94,7 +125,7 @@ export class Group extends DurableObject {
 
     if (b.op === 'delete') {
       if (b.host !== this.s.host) return fail('Only the host can do that.', 403);
-      await this.wipe();
+      await this.wipe(); await list(this.env).drop(code);
       return json({ gone: true });
     }
     const before = structuredClone(this.s);
@@ -156,7 +187,7 @@ export class Group extends DurableObject {
       case 'reveal':
         if (!s.deal || !p) return { error: 'No fortune to turn yet.' };
         s.seen[p.id] = true; return {};
-      case 'mark': // honour system: anyone with the group link can stamp
+      case 'mark': // honour system: the page only offers your own, but this doesn't check
         if (!s.deal || !s.players.some(x => x.goals.some(g => g.id === b.goal))) return { error: 'That resolution isn’t in play.' };
         if (b.done && s.closes && Date.now() < s.closes) return { error: `It’s not even ${s.year} yet. Nice try.` };
         if (b.done) s.wins[b.goal] ??= Date.now(); else delete s.wins[b.goal];

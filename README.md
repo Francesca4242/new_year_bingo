@@ -18,7 +18,7 @@ Every push to `main` is tested and deployed by GitHub Actions, once the reposito
 - Midnight at the start of the year, in the host's time zone, is the deadline. The Worker deals by itself then (a Durable Object alarm), and stamps are refused before it. Groups for the current year have no deadline, which is handy for trying it out.
 - New groups default to the coming year (this year until June, next year from July), and nobody has to choose.
 - There are no accounts. The host's key lives in their browser, so save the host link somewhere private.
-- After the deal, anyone with the group link can stamp or undo a resolution. It runs on trust.
+- After the deal, you tick your own resolutions and they are stamped on every card that has them. It runs on trust. The host can tick for pretend friends.
 
 `npm run dev` runs it locally and `npm test` checks the dealing and scoring.
 
@@ -42,6 +42,8 @@ Her fortune telling is part of the bingo:
 ## Hosting
 
 Whoever starts a game names it, sets the prizes and can delete it (menu, Host settings). Deleting wipes it for everyone.
+
+`/admin` lists every game with a Delete button. It needs the `ADMIN_KEY` secret: 32 characters from `2-9a-z`, set with `npx wrangler secret put ADMIN_KEY`, then open `/admin#KEY` once on your phone.
 
 ## Not enough people?
 

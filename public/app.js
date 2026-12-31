@@ -54,7 +54,7 @@ let setup = null; // starting a game: its name, the prize, then you
 const STEPS = [['name', 'What’s your bingo called?', 'Your friends will see this.', 40], ['prize', 'What does the winner get?', 'First to get bingo wins it.', 120], ['me', 'And what’s your name?', '', 24]];
 // Doreen says hello, once on each phone: after Start a game, or after joining from a link.
 let met = load('rb-met', false);
-const hello = () => screen(`<div class="bub down"><h1>I’m Doreen. Welcome to resolution bingo!</h1><p>Write your New Year’s resolutions. Your bingo card is full of your friends’. They do one, you stamp it. Get a line and you win!</p></div>`, `<div class="tarot">${doreen}</div>`, `<div class="kin"><figure>${thing(LOST[4][1])}<figcaption><b>Gerald</b>My cat</figcaption></figure><figure>${keith}<figcaption><b>Keith</b>My husband</figcaption></figure></div>${B('met', 'Hello, Doreen')}`);
+const hello = () => screen(`<div class="bub down"><h1>I’m Doreen. Welcome to resolution bingo!</h1><p>Write your New Year’s resolutions. Your bingo card is full of your friends’. When they do one, you get a stamp. Get a line and you win!</p></div>`, `<div class="tarot">${doreen}</div>`, `<div class="kin"><figure>${thing(LOST[4][1])}<figcaption><b>Gerald</b>My cat</figcaption></figure><figure>${keith}<figcaption><b>Keith</b>My husband</figcaption></figure></div>${B('met', 'Hello, Doreen')}`);
 const home = () => {
   if (setup && !met) return hello();
   if (setup) { const { i } = setup, [k, t, p, max] = STEPS[i]; return ask('start', say(`<h1><label for="nm">${t}</label></h1>${p ? `<p>${p}</p>` : ''}`), max, ['e.g. ' + pick(GAMES), 'e.g. ' + PRIZES.bingo[1][0], 'Your name'][i], i < 2 ? 'Next' : 'Start', `<div class="pair">${tx('stepback', 'Back')}${k === 'prize' ? tx('prizeidea', 'Give me an idea') + tx('skip', 'Skip') : ''}</div>`, setup[k]); }
@@ -65,7 +65,7 @@ const home = () => {
 const tx = (a, t) => `<button type="button" class="txt" data-a="${a}" data-v="">${t}</button>`;
 const ask = (id, top, max, hint, go, extra = '', val = '') => `<form id="${id}" class="ask">${top}<input id="nm" maxlength="${max}" autocomplete="off" placeholder="${e(hint)}" value="${e(val)}"><button>${go}</button>${extra}</form>`;
 const atHome = () => { $('app').innerHTML = home(); $('nm')?.focus(); };
-const how = () => pop(`<h2>How to play</h2><ol class="how"><li><b>1</b><span>Write ${G?.per || 5} resolutions.</span></li><li><b>2</b><span>${!G || G.closes ? 'At midnight you' : 'You'} get a bingo card. It’s your friends’ resolutions.</span></li><li><b>3</b><span>A friend does one? You get a stamp.</span></li><li><b>4</b><span>First to get a line wins${G && win('bingo') ? `: ${e(win('bingo'))}` : ''}.</span></li></ol>${OK}`);
+const how = () => pop(`<h2>How to play</h2><ol class="how"><li><b>1</b><span>Write ${G?.per || 5} resolutions.</span></li><li><b>2</b><span>${!G || G.closes ? 'At midnight you' : 'You'} get a bingo card. It’s your friends’ resolutions.</span></li><li><b>3</b><span>Done one of yours? Tap it. It’s stamped on your friends’ cards.</span></li><li><b>4</b><span>First to get a line wins${G && win('bingo') ? `: ${e(win('bingo'))}` : ''}.</span></li></ol>${OK}`);
 
 // ---- Writing, one at a time ----
 let draft = null, sealing = false;
@@ -140,12 +140,12 @@ const PAPER = ['#ffd6de', '#fff1ad', '#d3efcf', '#d2e5fb', '#f9dcb8', '#e8d9f6']
 function card() {
   const me = meId(); if (me && here().opened !== dealId()) return pack(); if (me && here().luck !== dealId()) return luck(me);
   const D = G.deal, P = [...G.players].sort((a, b) => (b.id === me) - (a.id === me)), p = P.find(x => x.id === who) || P[0], A = goals(), s = stat(p, D, G.wins), ix = G.players.indexOf(p); who = p.id;
-  return screen(`<div class="tabs" role="group" aria-label="Whose card">${P.map(x => `<button data-a="who" data-v="${x.id}" aria-pressed="${x.id === p.id}">${x.id === me ? 'Me' : e(x.name)}</button>`).join('')}</div>${say(`<h1>${p.id === me ? away(s) : `${e(p.name)}: ${away(s)}`}</h1>${p.id !== me || s.full ? '' : early() ? '<p>You can stamp it from 1 January.</p>' : '<p>Tap a square when they’ve done it.</p>'}`)}`,
+  return screen(`<div class="tabs" role="group" aria-label="Whose card">${P.map(x => `<button data-a="who" data-v="${x.id}" aria-pressed="${x.id === p.id}">${x.id === me ? 'Me' : e(x.name)}</button>`).join('')}</div>${say(`<h1>${p.id === me ? away(s) : `${e(p.name)}: ${away(s)}`}</h1>${p.id !== me || s.full ? '' : early() ? '<p>Stamps start on 1 January.</p>' : '<p>You get a stamp when a friend does one.</p>'}`)}`,
     `<div class="ticket n${D.size}" style="--n:${D.size};--paper:${PAPER[ix % 6]};--dab:${INK[ix % 5]}">${D.cards[p.id].map(x => x === 'free' ? '<div class="sq on free"><span>Free</span></div>' : `<button class="sq${G.wins[x] ? ' on' : ''}${dabs.has(x) ? ' dab' : ''}${D.fortunes[p.id] === x ? ' gold' : ''}" data-a="sq" data-v="${x}"><b>${e(A[x].name)}</b><span>${e(A[x].text)}</span></button>`).join('')}</div>`, prizeBar(), 'fit');
 }
 const mine = () => {
   const p = G.players.find(x => x.id === meId());
-  return p ? told(`<h1>${early() ? 'Tick these off from 1 January' : 'Done one? Tap it.'}</h1>${win('hero') ? `<p>Do the most and win: ${e(win('hero'))}</p>` : ''}`, `<ul class="ticks">${p.goals.map(g => `<li><button data-a="mark" data-v="${g.id}" aria-pressed="${!!G.wins[g.id]}"><i>${G.wins[g.id] ? '✓' : ''}</i><span>${e(g.text)}</span></button></li>`).join('')}</ul>`) : told('<h1>You missed the deal</h1><p>You can still watch and play.</p>', `<div class="tarot">${back}</div>`);
+  return p ? told(`<h1>${early() ? 'Tick these off from 1 January' : 'Tap the ones you’ve done'}</h1>${early() ? '' : '<p>They’ll be stamped on your friends’ cards.</p>'}${win('hero') ? `<p>Do the most and win: ${e(win('hero'))}</p>` : ''}`, `<ul class="ticks">${p.goals.map(g => `<li><button data-a="mark" data-v="${g.id}" aria-pressed="${!!G.wins[g.id]}"><i>${G.wins[g.id] ? '✓' : ''}</i><span>${e(g.text)}</span></button></li>`).join('')}</ul>`) : told('<h1>You missed the deal</h1><p>You can still watch and play.</p>', `<div class="tarot">${back}</div>`);
 };
 
 // ---- Things to play ----
@@ -255,7 +255,7 @@ function draw() {
   const back1 = sub || !G.deal && view === 'play';
   $('bar').innerHTML = `${back1 ? B('go', '‹ Back', 'txt', sub ? from : '') : `<a class="logo" href="/">${e(G.name)}</a>`}${busy ? '' : `<button class="gear" data-a="menu" aria-label="Menu">${GEAR}</button>`}`;
   $('nav').hidden = !G.deal || busy;
-  $('nav').innerHTML = [['card', 'Card'], ['mine', 'My list'], ['play', 'Ask Doreen']].map(([k, t]) => `<button data-a="go" data-v="${k}" ${view === k || k === 'play' && sub ? 'aria-current="page"' : ''}>${t}</button>`).join('');
+  $('nav').innerHTML = [['card', 'My card'], ['mine', 'I did one!'], ['play', 'Ask Doreen']].map(([k, t]) => `<button data-a="go" data-v="${k}" ${view === k || k === 'play' && sub ? 'aria-current="page"' : ''}>${t}</button>`).join('');
   const key = asking ? 'name' : draft && !met ? 'hello' : draft ? 'w' + draft.i + G.per : '';
   if (key && $('app').dataset.k === key) return hi(); // never redraw over somebody typing
   $('app').dataset.k = key; const f = document.activeElement?.dataset, a = f?.a, v = f?.v, sl = document.querySelector('.tabs')?.scrollLeft;
@@ -283,7 +283,7 @@ function got(s) {
   const line = who((x, y) => x.bingo < Infinity && y.bingo === Infinity), full = who((x, y) => x.full && !y.full), luck = G.players.filter(p => fresh.includes(G.deal.fortunes[p.id])).map(p => p.name);
   if (line.length || full.length) { const k = full.length ? full : line; pop(`<div class="c">${balls}<h1>${full.length ? 'Full house!' : 'Bingo!'}</h1><p class="big">${e(names(k))}</p><p>${e(g.name)}: ${e(g.text)}</p>${win('bingo') && !b.some(x => x.bingo < Infinity) && line.length ? `<div class="won">${CUPPA}<b>${e(win('bingo'))}</b></div>` : ''}${OK}</div>`); confetti(40); }
   else if (luck.length && win('fortune') && !Object.values(G.deal.fortunes).some(i => old.wins[i])) { pop(`<div class="c"><h2>Lucky square!</h2><p class="big">${e(names(luck))}</p><p>${e(g.name)}: ${e(g.text)}</p><div class="won">${CUPPA}<b>${e(win('fortune'))}</b></div>${OK}</div>`); confetti(40); }
-  else msg(luck.length ? `★ ${names(luck)}’s lucky square came true!` : `${g.name} did it: ${g.text}`);
+  else msg(luck.length ? `★ ${names(luck)}’s lucky square came true!` : `${G.deal.cards[meId()]?.includes(g.id) ? 'Stamp! ' : ''}${g.name} did it: ${g.text}`);
 }
 function confetti(n) { if (!calm()) for (let i = 0; i < n; i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.cssText = `left:${Math.random() * 100}%;background:${['#a3202f', '#dba94a', '#0e5c5e', '#fffaf0'][i % 4]};animation-delay:${Math.random() * .8}s`; ($('dlg').open ? $('dlg') : document.body).append(c); setTimeout(() => c.remove(), 4000); } }
 
@@ -315,6 +315,7 @@ const act = {
   del: () => pop(`<h2>Delete ${e(G.name)}?</h2><p>It goes for everyone, for good.</p>${B('del2', 'Delete it')}${NO}`),
   async del2() { if (await post('/api/g/' + code, { op: 'delete', host: host() })) gone(); },
   met() { met = true; store('rb-met', true); G ? draw() : atHome(); },
+  apage(v) { page = Math.max(0, page + +v); adminPage(); }, adel: c => pop(`<h2>Delete ${e(games.find(g => g.code === c).name)}?</h2><p>It goes for everyone, for good.</p>${B('adel2', 'Delete it', '', c)}${NO}`), async adel2(c) { shut(); await admin('delete', c); },
   lucky() { lucky = pick([...ARCANA.keys()]); draw(); confetti(12); }, seen() { here().luck = dealId(); lucky = null; keep(); draw(); },
   wonder(v) { shut(); newOrb(v); from = 'card'; view = 'orb'; draw(); },
   hunting() { shut(); hunt = null; from = 'play'; view = 'find'; draw(); },
@@ -336,8 +337,13 @@ const act = {
   prize: k => pop(`<form id="pf" data-k="${k}"><h2><label for="pz">${PRIZES[k][0]}</label></h2><input id="pz" maxlength="120" autocomplete="off" placeholder="They win…" value="${e(G.prizes[k])}"><button>Save</button><button type="button" class="txt" data-a="pidea" data-v="${k}">Give me an idea</button></form>`), pidea(k) { $('pz').value = pick(PRIZES[k][1].filter(x => x !== $('pz').value)); },
   who(v) { who = v; draw(); },
   async open() { if (tearing) return; tearing = true; document.querySelector('.pack')?.classList.add('tear'); await new Promise(r => setTimeout(r, calm() ? 0 : 900)); tearing = false; here().opened = dealId(); who = meId(); keep(); draw(); },
-  sq(v) { const g = goals()[v], w = G.wins[v], gold = G.deal.fortunes[who] === v, i = g.pid === meId(); pop(`<div class="c"><small>${e(g.name)} will</small><h2>${e(g.text)}</h2>${gold ? '<p>★ Your lucky square</p>' : ''}${early() ? `<p>You can stamp it from 1 January.</p>` : B('mark', w ? 'Not done after all' : i ? 'I did it!' : 'They did it!', w ? 'q' : '', v)}${w ? '' : B('wonder', i ? 'Will I do it?' : 'Will they do it?', 'q', v)}${B('shut', 'Close', 'txt')}</div>`); },
-  async mark(v) { shut(); await send('mark', { goal: v, done: !G.wins[v] }); },
+  sq(v) { const g = goals()[v], w = G.wins[v], gold = G.deal.fortunes[who] === v, i = g.pid === meId(); pop(`<div class="c"><small>${e(g.name)} will</small><h2>${e(g.text)}</h2>${gold ? '<p>★ Your lucky square</p>' : ''}${w ? '<p><b>Done!</b></p>' : early() || i || PRETEND[g.name] ? '' : `<p>When ${e(g.name)} does it, you get a stamp.</p>`}${!early() && (i || PRETEND[g.name]) ? B('mark', w ? 'Not done after all' : i ? 'I did it!' : 'They did it!', w ? 'q' : '', v) : ''}${w ? '' : B('wonder', i ? 'Will I do it?' : 'Will they do it?', 'q', v)}${B('shut', 'Close', 'txt')}</div>`); },
+  // You tick your own, and it lands on whoever has it on their card.
+  async mark(v) {
+    shut(); const done = !G.wins[v]; if (!await send('mark', { goal: v, done }) || !done || $('dlg').open || goals()[v]?.pid !== meId()) return;
+    const on = G.players.filter(p => p.id !== meId() && G.deal.cards[p.id].includes(v)).map(p => p.name);
+    msg(on.length ? `Well done! Stamped on ${on.length > 3 ? `${on.length} cards` : `${names(on)}’s card${on.length > 1 ? 's' : ''}`}.` : 'Well done! It’s not on anyone’s card, but it still counts.'); confetti(12);
+  },
   spin: () => $('spinbtn')?.disabled || shout({ t: 'spin' }),
   flip() { if (cards.up) return; cards.up = flipped = true; draw(); flipped = false; }, nextcard() { if (cards.i < 2) { cards.i++; cards.up = false; } else cards = null; draw(); },
   wipe() { orb.done = true; draw(); }, reorb() { newOrb(); draw(); },
@@ -379,6 +385,17 @@ const sorry = (t, h = 'Can’t find that game') => { $('app').innerHTML = told(`
 
 // The host deleted it: forget it on this phone too.
 function gone() { delete groups[code]; store('rb-groups', groups); dead = true; ws?.close(); clearTimeout(timer); G = null; draft = null; shut(); $('nav').hidden = $('last').hidden = true; $('bar').innerHTML = '<a class="logo" href="/">New Year, New Bingo</a>'; sorry('It’s been deleted.', 'That game’s gone'); }
+// The owner's page. The key comes in the link once, then stays on this phone.
+let games = null, page = 0;
+async function admin(op, c) {
+  const h = location.hash.match(/^#([2-9a-z]{32})$/); if (h) { store('rb-admin', h[1]); history.replaceState(null, '', '/admin'); }
+  const r = await post('/api/admin', { key: load('rb-admin', ''), op, code: c }); if (!r) return games || sorry('Open it with your private link.', 'This page is locked');
+  games = r.games; if (c) { delete groups[c]; store('rb-groups', groups); } adminPage();
+}
+function adminPage() {
+  const n = 5, last = Math.max(0, Math.ceil(games.length / n) - 1); page = Math.min(page, last);
+  $('app').innerHTML = told(`<h1>${games.length ? `${games.length} game${games.length > 1 ? 's' : ''}` : 'No games'}</h1><p>Only you can see this page.</p>`, `<ul class="ticks all">${games.slice(page * n, page * n + n).map(g => `<li><a href="/g/${g.code}"><b>${e(g.name)}</b><small>${e(g.year)}, ${g.players} player${g.players === 1 ? '' : 's'}</small></a><button data-a="adel" data-v="${g.code}">Delete</button></li>`).join('')}</ul>`, last ? `<div class="pair">${B('apage', 'Newer', 'q', -1)}${B('apage', 'Older', 'q', 1)}</div>` : '');
+}
 let timer, beat, dead = false;
 function connect() {
   clearTimeout(timer);
@@ -392,7 +409,7 @@ function connect() {
   s.onclose = () => { if (!opened && !dead) fetch('/api/g/' + code).then(r => r.status === 404 && gone()).catch(() => { }); if (ws === s && !dead) { ws = null; timer = setTimeout(connect, Math.min(30000, 1000 * 2 ** tries++)); } };
 }
 if (!code) {
-  if (location.pathname !== '/') sorry('That page doesn’t exist.');
+  if (location.pathname === '/admin') admin(); else if (location.pathname !== '/') sorry('That page doesn’t exist.');
   else { atHome(); Promise.all(Object.keys(groups).map(c => fetch('/api/g/' + c).then(r => { if (r.status === 404) delete groups[c]; else if (!r.ok) return; else return r.json().then(j => { groups[c].name = j.name; }); }).catch(() => { }))).then(() => { store('rb-groups', groups); if (!setup) atHome(); }); } // drop deleted games
 }
 else try {
