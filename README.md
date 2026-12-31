@@ -28,11 +28,20 @@ Every push to `main` is tested and deployed by GitHub Actions, once the reposito
 - Keep words short. They all live in `public/words.js`.
 - Things you hardly ever need go in the menu, top right.
 
-## Play
+## Doreen
 
-The wheel, tarot, crystal ball, tea leaves, lost things and odd facts are there all year and don't affect the bingo. Pictures are in `public/games.js`, `public/tea.js` and `public/tarot.js`. Only add new tarot cards to the end of the list, because dealt cards remember their position. A fun fact also pops up when you finish your list, and behind the Fun fact button.
+She runs the bingo and says the one line on each screen. She introduces herself, Gerald (cat) and Keith (husband) once per phone, and tapping her tells you more (`STORY` in `public/words.js`), including two hidden games.
 
-Tapping Doreen tells you who she is (`STORY` in `public/words.js`), and leads to a hidden game. Nowhere else should mention her family.
+Her fortune telling is part of the bingo:
+
+- Tarot: after the deal you pick a card, and it shows your lucky square.
+- Crystal ball: answers whether a real resolution will happen. Tap a square, then "Will they do it?"
+- Wheel: who will win. Everyone in the game sees the same spin.
+- Tarot and tea leaves under Ask Doreen: how your year will go. Only add new tarot cards to the end of the list in `public/tarot.js`.
+
+## Hosting
+
+Whoever starts a game names it, sets the prizes and can delete it (menu, Host settings). Deleting wipes it for everyone.
 
 ## Not enough people?
 

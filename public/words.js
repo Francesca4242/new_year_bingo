@@ -4,13 +4,15 @@ export const pick = a => a[Math.floor(Math.random() * a.length)];
 export const STORY = [
   ['I’m Mystic Doreen', 'I call the bingo and I see the future. Mostly on Thursdays.', 'head'],
   ['How I got the gift', 'I fell off a donkey in Skegness in 1974. I’ve known things ever since.', 'ball'],
+  ['I lose everything', 'Keys, teeth, bingo balls. Fancy a rummage?', 'keys'],
   ['That’s Gerald', 'He’s my cat. He only bites liars.', 'cat'],
   ['And that’s Keith', 'My husband. He started the bathroom in 2011. We’ve got a tap.', 'keith']];
+export const GAMES = ['The Thursday lot', 'Quiz night survivors', 'The cousins', 'Flat 4', 'Work’s finest'];
 export const HINTS = ['Run 10k', 'Go to Portugal', 'Learn to make a curry', 'Fix the bathroom door', 'Read a whole book', 'Swim in a lake', 'Ring Mum every Sunday', 'Do the splits'];
 export const IDEAS = ['Run 5k without crying', 'Read 12 books', 'Cook dinner for six people', 'Go somewhere I’ve never been', 'Swim in the sea', 'A month with no takeaway', 'Go to the dentist', 'See a sunrise on purpose', 'Finish that online course', 'Host a dinner party', 'Go to a gig on my own', 'Grow a vegetable and eat it', 'Beat a child at chess', 'Post ten real letters', 'Learn a song on the ukulele', 'Put up the shelf', 'Try a new sport', 'Delete 5,000 photos', 'Use the bread maker', 'Do a cartwheel'];
 export const PRIZES = {
-  bingo: ['First bingo', ['Picks next year’s party theme', 'Everyone cooks them dinner', 'An ugly ornament they have to display', 'The pot. A fiver each']],
-  fortune: ['First fortune to come true', ['Picks the film every time for a year', 'A mystery present from the kitchen', 'Everyone sings to them', 'Sets everyone an extra resolution']],
+  bingo: ['First to get bingo', ['Picks next year’s party theme', 'Everyone cooks them dinner', 'An ugly ornament they have to display', 'The pot. A fiver each']],
+  fortune: ['First lucky square to come true', ['Picks the film every time for a year', 'A mystery present from the kitchen', 'Everyone sings to them', 'Sets everyone an extra resolution']],
   hero: ['Did the most of their own', ['A toast and a very short speech', 'One favour from everybody', 'Breakfast made by whoever came last', 'Picks the next day out']]
 };
 // Pretend players, for trying it out or making up the numbers.
@@ -18,7 +20,8 @@ export const PRETEND = {
   'Pretend Pam': ['Win a pub quiz', 'Learn to juggle', 'Go camping', 'Bake a wedding cake', 'Get a tattoo', 'Meet a llama', 'Write a poem', 'Try goat yoga'],
   'Pretend Pete': ['Run a marathon', 'Tidy the garage', 'Eat a whole lettuce', 'Learn Spanish', 'Climb a hill', 'Build a table', 'Try sushi', 'Grow a moustache'],
   'Pretend Priya': ['See the Northern Lights', 'Learn the drums', 'Ride a horse', 'Give up crisps', 'Paint the hall', 'Go to the opera', 'Knit a jumper', 'Do a pull-up'] };
-export const WHO = ['give up by the 3rd of January?', 'buy all the gear and never use it?', 'say “it’s basically the same thing” when it isn’t?', 'actually do all of theirs, the show-off?', 'cry at an advert this year?', 'forget they ever played this?', 'get a haircut they regret?', 'turn up in the wrong week?', 'start a podcast?', 'end up on the local news?', 'still have their Christmas tree up in March?', 'fall asleep before midnight?', 'get barred from a garden centre?', 'adopt a cat by accident?', 'text their ex tonight?', 'win the lottery and not tell us?', 'say “new year, new me” with a straight face?', 'lose their phone by Friday?', 'get stuck in a wetsuit?', 'argue with a self-checkout?', 'come first and never shut up about it?'];
+// The wheel. The first one comes up most.
+export const WHO = ['win the bingo?', 'do all of theirs, the show-off?', 'give up by the 3rd of January?', 'do one first?', 'leave it all till December?', 'forget what they wrote?', 'come last?', 'say they did it when they didn’t?', 'buy all the gear and never use it?', 'win and never shut up about it?', 'need a gentle nudge?'];
 export const READINGS = ['Something good’s coming. Buy a raffle ticket.',
   'Lots of fun. Wear sun cream.',
   'There’s a secret. It’s about cheese.',
@@ -41,7 +44,7 @@ export const READINGS = ['Something good’s coming. Buy a raffle ticket.',
   'A bit of everything. Drink some water.',
   'You’ll be tempted. Go on, then.',
   'Wake up! It’s time.'];
-export const TIMES = ['Your past', 'Right now', 'Your future'];
+export const TIMES = ['Your spring', 'Your summer', 'Your Christmas'];
 // [topic, fact, optional month-day when it is shown first]. All checked: keep "said to" wording where historians hedge.
 export const FACTS = [
   ['Old new years', 'In England and Wales, New Year’s Day used to be 25 March, known as Lady Day. It stayed that way from 1155 until 1752.', '3-25'],

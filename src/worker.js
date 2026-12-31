@@ -14,10 +14,10 @@ export default {
     const { pathname } = new URL(req.url);
     if (pathname === '/api/groups' && req.method === 'POST') {
       const ip = req.headers.get('CF-Connecting-IP') || 'local';
-      if (env.NEW_LIMIT && !(await env.NEW_LIMIT.limit({ key: ip })).success) return fail('Steady on, that’s a lot of groups. Give it a minute.', 429);
+      if (env.NEW_LIMIT && !(await env.NEW_LIMIT.limit({ key: ip })).success) return fail('Steady on, that’s a lot of games. Give it a minute.', 429);
       const b = await req.json().catch(() => null), name = text(b?.name, 40), auto = defaultYear();
       const year = Number.isInteger(b?.year) && Math.abs(b.year - auto) <= 2 ? b.year : auto;
-      if (!name) return fail('Your group needs a name.');
+      if (!name) return fail('Your bingo needs a name.');
       // TEST_CLOCK is only for local tests, so they needn't wait for New Year.
       const closes = env.TEST_CLOCK ? (b.closes > Date.now() ? b.closes : null) : deadline(b.closes, year);
       const code = rand(12), host = rand(24);
@@ -41,6 +41,14 @@ export class Group extends DurableObject {
     this.s = { name, host, year, closes, per: 5, players: [], wins: {}, seen: {}, prizes: {}, deal: null };
     await this.ctx.storage.put('state', this.s);
     if (closes) await this.ctx.storage.setAlarm(closes);
+  }
+
+  // Deletes the whole game, for everyone, for good.
+  async wipe() {
+    this.live({ t: 'gone' });
+    await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll();
+    this.s = undefined;
+    for (const ws of this.ctx.getWebSockets()) try { ws.close(1000, 'deleted'); } catch { }
   }
 
   // Midnight. Cloudflare wakes the group up even if nobody has the page open.
@@ -84,6 +92,11 @@ export class Group extends DurableObject {
     const b = await req.json().catch(() => null);
     if (!b || typeof b !== 'object') return fail('Bad request.');
 
+    if (b.op === 'delete') {
+      if (b.host !== this.s.host) return fail('Only the host can do that.', 403);
+      await this.wipe();
+      return json({ gone: true });
+    }
     const before = structuredClone(this.s);
     const r = this.apply(b);
     if (r.error) { this.s = before; return fail(r.error, r.status); }
@@ -148,6 +161,11 @@ export class Group extends DurableObject {
         if (b.done && s.closes && Date.now() < s.closes) return { error: `It’s not even ${s.year} yet. Nice try.` };
         if (b.done) s.wins[b.goal] ??= Date.now(); else delete s.wins[b.goal];
         return {};
+      case 'rename': {
+        if (!host) return no;
+        const name = text(b.name, 40); if (!name) return { error: 'It needs a name.' };
+        s.name = name; return {};
+      }
       case 'prize':
         if (!host) return no;
         if (!PRIZES.includes(b.key)) return { error: 'Unknown prize.' };
@@ -183,7 +201,7 @@ export class Group extends DurableObject {
       ws.serializeAttachment({ v, name: text(m.name, 24), pids, st: m.st === 'writing' ? 'writing' : 'looking', n: Math.min(8, Math.max(0, m.n | 0)) });
       return this.live({ t: 'here', people: this.people() });
     }
-    if (!a?.name) return;
+    if (!a?.name || !this.s) return;
     this.last ||= new WeakMap();
     if (m.t === 'react' && [0, 1, 2, 3].includes(m.k)) {
       if (now - (this.last.get(ws) || 0) < 250) return;
