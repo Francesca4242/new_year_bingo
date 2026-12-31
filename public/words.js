@@ -30,7 +30,7 @@ export const PRETEND = {
   'Pretend Pete': ['Run a marathon', 'Tidy the garage', 'Eat a whole lettuce', 'Learn Spanish', 'Climb a hill', 'Build a table', 'Try sushi', 'Grow a moustache'],
   'Pretend Priya': ['See the Northern Lights', 'Learn the drums', 'Ride a horse', 'Give up crisps', 'Paint the hall', 'Go to the opera', 'Knit a jumper', 'Do a pull-up'] };
 // The wheel. The first one comes up most.
-export const WHO = ['win the bingo?', 'do all of theirs, the show-off?', 'give up by the 3rd of January?', 'do one first?', 'leave it all till December?', 'forget what they wrote?', 'come last?', 'say they did it when they didn’t?', 'buy all the gear and never use it?', 'win and never shut up about it?', 'need a gentle nudge?'];
+export const WHO = ['win the bingo?', 'do all of theirs, the show-off?', 'be first off the sofa?', 'do one first?', 'leave it all till December?', 'surprise us all?', 'make the best comeback?', 'have the best story about it?', 'buy all the gear and never use it?', 'win and never shut up about it?', 'need a gentle nudge?'];
 export const READINGS = ['Something good’s coming. Buy a raffle ticket.',
   'Lots of fun. Wear sun cream.',
   'There’s a secret. It’s about cheese.',
@@ -112,4 +112,4 @@ export const FACTS = [
   ['Predicting the future', 'Nostradamus is famous for predicting the future, but he also published recipes for jam. One was a quince jelly fit for a king.'],
   ['Predicting the future', 'In 2005, 110 people won big on an American lottery at once. It looked like fraud, but many had used the lucky numbers from their fortune cookies.']];
 // Predictions, once the cards are out. [key, question, what the results call it]
-export const GUESSES = [['most', 'Which is most likely to get done?', 'Most likely to get done'], ['least', 'Which is least likely?', 'Least likely to get done'], ['first', 'Who’ll get bingo first?', 'First to get bingo']];
+export const GUESSES = [['most', 'Which is most likely to get done?', 'Most likely to get done'], ['want', 'Which do you most want to see?', 'Most wanted']];

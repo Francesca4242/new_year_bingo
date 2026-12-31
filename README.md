@@ -20,7 +20,8 @@ Every push to `main` is tested and deployed by GitHub Actions, once the reposito
 - It takes three people to deal, unless the host changes Fewest people (2 to 10). Lowering it after midnight deals straight away.
 - Seven of Doreen's things are hidden, one per screen, in `EGGS` in `words.js`. What you've found is saved on your phone. Find them all and your stamps turn into Gerald's paw prints. Keith's bathroom (in the menu) gets something new each time you do a resolution.
 - When you come back, Doreen says what friends have done since you last looked. If nothing's new, she keeps quiet.
-- Predictions: three quick questions (`GUESSES` in `words.js`) pop up once after the deal, and stay under Ask Doreen. You see the votes when you've answered.
+- Predictions: two quick questions (`GUESSES` in `words.js`) pop up once after the deal, and stay under Ask Doreen. You see the votes when you've answered. Each closes once one of its choices has been done.
+- The Prizes screen names whoever's won each one. If two people get a line with the same stamp, they share it.
 - If nobody has a line when the year ends, whoever's closest wins. A tie goes to the most stamps. No stamps after that.
 - Resolutions are not sent to anyone else's browser until the host deals.
 - Midnight at the start of the year, in the host's time zone, is the deadline. The Worker deals by itself then (a Durable Object alarm), and stamps are refused before it. Groups for the current year have no deadline, which is handy for trying it out.

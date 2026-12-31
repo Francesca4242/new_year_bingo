@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closest, ends, options, deadline, deal, defaultYear, enough, lines, stat } from '../public/game.js';
+import { champions, closed, closest, ends, options, deadline, deal, defaultYear, enough, lines, stat } from '../public/game.js';
 const make = (n, per) => [...Array(n)].map((_, i) => ({ id: 'p' + i, name: 'P' + i, goals: [...Array(per)].map((_, j) => ({ id: `p${i}g${j}`, text: 't' })) }));
 
 test('3 by 3 for two, 4 by 4 for three or four, 5 by 5 for more, with one free square that moves but is never in the middle', () => {
@@ -81,8 +81,16 @@ test('the game ends a year after it started', () => {
 });
 test('predictions offer everyone the same four, from different people where possible', () => {
   for (const [n, per] of [[2, 3], [2, 5], [3, 3], [3, 5], [5, 5], [12, 5]]) {
-    const s = { players: make(n, per) }, a = options(s, 'most'), b = options(s, 'least'), who = l => new Set(l.map(x => x.split('g')[0])).size;
+    const s = { players: make(n, per) }, a = options(s, 'most'), b = options(s, 'want'), who = l => new Set(l.map(x => x.split('g')[0])).size;
     assert.ok(a.length === 4 && b.length === 4 && new Set(a).size === 4 && who(a) === Math.min(n, 4)); if (n * per >= 8) assert.ok(!a.some(x => b.includes(x)));
-    assert.deepEqual(options({ players: [...s.players].reverse() }, 'most'), a); assert.equal(options(s, 'first').length, n); assert.deepEqual(options(s, 'nope'), []);
+    assert.deepEqual(options({ players: [...s.players].reverse() }, 'most'), a); assert.deepEqual(options(s, 'first'), []); s.wins = {}; assert.ok(!closed(s, 'most')); s.wins[a[2]] = 5; assert.ok(closed(s, 'most')); if (n * per >= 8) assert.ok(!closed(s, 'want')); assert.deepEqual(options(s, 'nope'), []);
   }
+});
+test('every prize knows its winner', () => {
+  const g = i => 'g' + i, card = k => ['free', ...[...Array(8)].map((_, i) => g(i + k))], P = ['a', 'b', 'c'].map((id, k) => ({ id, name: id, goals: [{ id: 'g' + k * 10 }, { id: 'g' + (k * 10 + 1) }] }));
+  const s = { players: P, deal: { size: 3, cards: { a: card(0), b: card(10), c: card(20) }, fortunes: { a: 'g5', b: 'g15', c: 'g25' } }, wins: {} }, who = over => Object.fromEntries(Object.entries(champions(s, over)).map(([k, l]) => [k, l.map(p => p.id).join('')]));
+  assert.deepEqual(who(false), { bingo: '', fortune: '', hero: '' }); s.wins = { g0: 4, g15: 9, g25: 7 };
+  assert.deepEqual(who(false), { bingo: '', fortune: 'c', hero: 'a' }); assert.equal(who(true).bingo, 'abc', 'all level at the end');
+  Object.assign(s.wins, { g10: 5, g11: 6, g1: 8 }); assert.deepEqual(who(true), { bingo: 'b', fortune: 'c', hero: 'ab' });
+  s.wins.g1 = 6; assert.equal(who(false).bingo, 'ab', 'same moment, so they share it');
 });

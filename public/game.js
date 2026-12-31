@@ -94,8 +94,14 @@ export function closest(s) {
 }
 // What people can pick from in a prediction. Everyone in the group gets the same four resolutions, from as many people as possible.
 export function options(s, q) {
-  if (q === 'first') return s.players.map(p => p.id);
   const by = [...s.players].sort((a, b) => a.id < b.id ? -1 : 1).map(p => p.goals.map(g => g.id).sort()), all = [];
   for (let i = 0; i < 8; i++) for (const l of by) if (l[i]) all.push(l[i]);
-  return q === 'most' ? all.slice(0, 4) : q === 'least' ? (all.length >= 8 ? all.slice(4, 8) : all.slice(-4)) : [];
+  return q === 'most' ? all.slice(0, 4) : q === 'want' ? (all.length >= 8 ? all.slice(4, 8) : all.slice(-4)) : [];
+}
+export const closed = (s, q) => options(s, q).some(id => s.wins[id]); // one of them's been done, so no more votes
+// Who's won each prize. The most of your own list is only settled when the year ends, so until then it's who's ahead.
+export function champions(s, over) {
+  const a = s.players.map(p => stat(p, s.deal, s.wins)), first = k => { const t = Math.min(...a.map(x => x[k])); return t < Infinity ? a.filter(x => x[k] === t).map(x => x.p) : []; };
+  const line = first('bingo'), most = Math.max(...a.map(x => x.own));
+  return { bingo: line.length ? line : over ? closest(s) : [], fortune: first('fort'), hero: most ? a.filter(x => x.own === most).map(x => x.p) : [] };
 }

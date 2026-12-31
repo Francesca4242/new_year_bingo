@@ -1,4 +1,4 @@
-import { closest, ends, options, shuffle, stat, defaultYear, enough, wheelNames } from './game.js';
+import { champions, closed, closest, ends, options, shuffle, stat, defaultYear, enough, wheelNames } from './game.js';
 import { geraldCard, strut, doreen, head, back, face, ARCANA } from './tarot.js';
 import { STORY, EGGS, BATH, GAMES, pick, HINTS, IDEAS, PRIZES, PRETEND, WHO, READINGS, TIMES, FACTS, GUESSES } from './words.js';
 import { LOST, CLUTTER, CHARGES, SENTENCES, VISIONS, thing, newHunt, keith, bathroom } from './games.js';
@@ -127,7 +127,7 @@ const how = () => pop(`<h2>How to play</h2><ol class="how"><li><b>1</b><span>Wri
 let draft = null, sealing = false;
 function write() {
   const i = draft.i, n = G.per;
-  return `<form id="w" class="ask">${say(`<small>${i + 1} of ${n}</small><h1><label for="g">In ${e(G.year)} I will…</label></h1>`, `<svg class="arcs" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/><circle class="arc" cx="60" cy="60" r="55" pathLength="100" stroke-dasharray="${(i + 1) / n * 100} 100"/></svg>`)}<input id="g" maxlength="70" autocomplete="off" enterkeyhint="${i + 1 < n ? 'next' : 'done'}" placeholder="${HINTS[i]}" value="${e(draft.goals[i])}"><button>${i + 1 < n ? 'Next' : 'Finish'}</button><div class="pair">${i ? B('prev', 'Back', 'txt').replace('<button', '<button type="button"') : ''}${B('idea', 'Give me an idea', 'txt').replace('<button', '<button type="button"')}</div></form>`;
+  return `<form id="w" class="ask">${say(`<small>${i + 1} of ${n}</small><h1><label for="g">In ${e(G.year)} I will…</label></h1>`, `<svg class="arcs" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55"/><circle class="arc" cx="60" cy="60" r="55" pathLength="100" stroke-dasharray="${(i + 1) / n * 100} 100"/></svg>`)}<input id="g" maxlength="70" autocomplete="off" enterkeyhint="${i + 1 < n ? 'next' : 'done'}" placeholder="${HINTS[i]}" value="${e(draft.goals[i])}"><button>${i + 1 < n ? 'Next' : 'Finish'}</button><div class="pair">${i ? B('prev', 'Back', 'txt').replace('<button', '<button type="button"') : ''}${B('idea', 'Give me an idea', 'txt').replace('<button', '<button type="button"')}</div><p class="tip">About five words is best.${soon() ? '<br>Finish before midnight, or keep this page open.' : ''}</p></form>`;
 }
 const hold = (step = 0) => { if ($('g')) draft.goals[draft.i] = $('g').value; draft.i += step; if (!draft.id) { here().draft = draft; keep(); } };
 const wrote = () => draft.goals.filter(g => g?.trim()).length;
@@ -209,7 +209,7 @@ function luck(me) {
 }
 const away = s => s.full ? 'Full house!' : s.bingo < Infinity ? 'Bingo!' : `${s.away} more for bingo`;
 const over = () => G.deal && Date.now() + skew >= ends(G), lastBit = () => Object.keys(G.wins).length && Date.now() + skew > ends(G) - 31 * 864e5 && !G.players.some(p => stat(p, G.deal, G.wins).bingo < Infinity);
-const winners = () => { const a = G.players.map(p => stat(p, G.deal, G.wins)).filter(x => x.bingo < Infinity), t = Math.min(...a.map(x => x.bingo)); return a.length ? a.filter(x => x.bingo === t).map(x => x.p) : closest(G); };
+const winners = () => champions(G, true).bingo;
 const youOr = p => p.id === meId() ? 'You' : p.name, victor = () => { const w = winners(); return `${names(w.map(youOr))} ${w.length > 1 || w[0]?.id === meId() ? 'win' : 'wins'}!`; };
 const PAPER = ['#ffd6de', '#fff1ad', '#d3efcf', '#d2e5fb', '#f9dcb8', '#e8d9f6'], INK = ['#1f5fd0', '#c21f5b', '#147a55', '#7a2fb0', '#c4510f'];
 function card() {
@@ -363,28 +363,29 @@ function roundup() {
   const won = now.filter(x => x.bingo < Infinity && stat(x.p, G.deal, was).bingo === Infinity).sort((a, b) => a.bingo - b.bingo), first = won.length && !G.players.some(p => stat(p, G.deal, was).bingo < Infinity);
   const stamps = fresh.filter(mine).reduce((n, i) => n + G.deal.cards[me].filter(x => x === i).length, 0), near = now.filter(x => x.p.id !== me && x.away === 1).map(x => x.p.name), who = p => p.id === me ? 'You' : p.name;
   const list = [...fresh].sort((x, y) => mine(y) - mine(x)), room = innerHeight < 640 ? 2 : 4;
-  const news = won.length ? `<p class="big">${e(names(won.map(x => who(x.p))))} got bingo!</p>${first && win('bingo') ? `<div class="won">${CUPPA}<b>${e(win('bingo'))}</b></div>` : ''}`
+  const top = first ? won.filter(x => x.bingo === won[0].bingo) : won, rest = won.filter(x => !top.includes(x)); // the prize goes beside whoever was first
+  const news = won.length ? `<p class="big">${e(names(top.map(x => who(x.p))))} got bingo${rest.length ? ' first' : ''}!</p>${first && win('bingo') ? `<div class="won">${CUPPA}<b>${e(win('bingo'))}</b></div>` : ''}${rest.length ? `<p>${e(names(rest.map(x => who(x.p))))} got bingo too.</p>` : ''}`
     : `<p><b>${I && I.bingo === Infinity && I.away === 1 ? 'You need just 1 more for bingo!' : near.length ? `Watch out. ${e(names(near.slice(0, 2)))} ${near.length > 1 ? 'need' : 'needs'} just 1 more.` : I && I.bingo === Infinity ? `You need ${I.away} more for bingo.` : ''}</b></p>`;
   pop(`<div class="c"><h2>While you were away</h2><p>${stamps ? `You got ${stamps > 1 ? `${stamps} new stamps` : 'a new stamp'}!` : 'No stamps for you, but look who’s been busy.'}</p><ul class="news">${list.slice(0, room).map(i => `<li class="${mine(i) ? 'on' : ''}"><i></i><span><b>${e(A[i].name)}</b> ${e(A[i].text)}</span></li>`).join('')}</ul>${list.length > room ? `<p>and ${list.length - room} more</p>` : ''}${news}${B('tocard', 'See my card')}</div>`);
   if (stamps || won.length) confetti(won.length ? 40 : 12);
 }
 // ---- Predictions ----
 // Three quick questions once the cards are out. They pop up once by themselves, then live under Ask Doreen.
-const myGuess = () => G.guesses?.[meId()] || {}, toGuess = () => here().mine[meId()] && !over() ? GUESSES.filter(([q]) => !myGuess()[q] && options(G, q).length > 1) : [];
-const choice = (q, v) => { const g = goals()[v]; return q === 'first' ? e(G.players.find(p => p.id === v)?.name || '') : g ? `<small>${e(g.name)}</small>${e(g.text)}` : ''; };
+const myGuess = () => G.guesses?.[meId()] || {}, toGuess = () => here().mine[meId()] && !over() ? GUESSES.filter(([q]) => !myGuess()[q] && !closed(G, q)) : [];
+const choice = v => { const g = goals()[v]; return g ? `<small>${e(g.name)}</small>${e(g.text)}` : ''; };
 function askNext() {
   const T = toGuess(); if (!T.length) return results();
-  const [q, t] = T[0], O = options(G, q);
-  pop(`<div class="c"><small>Prediction ${GUESSES.length - T.length + 1} of ${GUESSES.length}</small><h2>${t}</h2><div class="picks${q === 'first' && O.length > 4 ? ' two' : ''}">${O.map(v => `<button class="q" data-a="guess" data-v="${q}:${v}"><span>${choice(q, v)}</span></button>`).join('')}</div>${B('notnow', 'Not now', 'txt')}</div>`);
+  const [q, t] = T[0], O = options(G, q), n = Object.keys(myGuess()).length;
+  pop(`<div class="c">${n + T.length > 1 ? `<small>${n + 1} of ${n + T.length}</small>` : ''}<h2>${t}</h2><div class="picks">${O.map(v => `<button class="q" data-a="guess" data-v="${q}:${v}"><span>${choice(v)}</span></button>`).join('')}</div>${B('notnow', 'Not now', 'txt')}</div>`);
 }
 function results() {
-  const V = Object.values(G.guesses || {}), first = winners(), done = G.players.some(p => stat(p, G.deal, G.wins).bingo < Infinity);
+  const V = Object.values(G.guesses || {});
   pop(`<div class="c"><h2>Predictions</h2><ul class="calls">${GUESSES.map(([q, , t]) => {
-    const n = {}; for (const g of V) if (g[q] && choice(q, g[q])) n[g[q]] = (n[g[q]] || 0) + 1;
+    const n = {}; for (const g of V) if (g[q] && choice(g[q])) n[g[q]] = (n[g[q]] || 0) + 1;
     const all = Object.values(n).reduce((x, y) => x + y, 0), top = Math.max(0, ...Object.values(n)), L = Object.keys(n).filter(v => n[v] === top), my = myGuess()[q];
-    const what = !all ? 'No votes yet' : q === 'first' && L.length < 4 ? names(L.map(v => choice(q, v))) : L.length > 1 && !L.includes(my) || L.length > 2 ? 'It’s a tie' : L.length > 1 ? choice(q, my) : choice(q, L[0]);
-    const end = q === 'first' ? done ? `It was ${e(names(first.map(youOr)))}!` : '' : L.length === 1 && G.wins[L[0]] ? 'It’s done!' : '';
-    return `<li><small>${t}</small><b>${what}</b><small>${all ? `${L.length > 1 ? `Tied on ${top}` : `${top} of ${all}`} ${all === 1 || L.length > 1 && top === 1 ? 'vote' : 'votes'}` : ''}${end ? ` · <b>${end}</b>` : ''}</small></li>`;
+    const what = !all ? 'No votes yet' : L.length > 1 && !L.includes(my) || L.length > 2 ? 'It’s a tie' : L.length > 1 ? choice(my) : choice(L[0]);
+    const end = L.length === 1 && G.wins[L[0]] ? 'It’s done!' : closed(G, q) ? 'Voting’s closed' : '';
+    return `<li><small>${t}</small><b>${what}</b><small>${all ? `${L.length > 1 ? `Tied on ${top}` : `${top} of ${all}`} ${all === 1 || L.length > 1 && top === 1 ? 'vote' : 'votes'}` : ''}${end ? `${all ? ' · ' : ''}<b>${end}</b>` : ''}</small></li>`;
   }).join('')}</ul>${OK}</div>`);
 }
 // One thing at a time: the result of the year, or what you missed, or the questions.
@@ -426,7 +427,7 @@ function confetti(n) { if (!calm()) for (let i = 0; i < n; i++) { const c = docu
 // ---- The menu: everything you hardly ever need ----
 const menu = () => pop(`<div class="menu">${allGames().length > 1 ? B('games', 'Switch game', 'q') : B('home', 'Main screen', 'q')}${B('invite', 'Invite friends', 'q')}${B('prizes', 'Prizes', 'q')}${!G.deal && here().mine[meId()] ? B('edit', 'Edit my list', 'q') : ''}${B('how', 'How to play', 'q')}${G.deal && meId() ? B('bath', 'Keith’s bathroom', 'q') : ''}${isApp() ? '' : B('getapp', 'Get the app', 'q')}${host() ? B('hosting', 'Host settings', 'q') : ''}${B('shut', 'Close')}</div>`);
 const hosting = () => pop(`<h2>Host settings</h2><div class="menu">${B('rename', 'Change the name', 'q')}${G.deal ? B('again', 'Deal again', 'q') : `<div class="step"><span>Resolutions each</span><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></div><div class="step"><span>Fewest people<small>3 is best</small></span><button data-a="min" data-v="-1" aria-label="Fewer" ${G.min <= 2 ? 'disabled' : ''}>−</button><b>${G.min}</b><button data-a="min" data-v="1" aria-label="More" ${G.min >= 10 ? 'disabled' : ''}>+</button></div>${pretend() ? B('pretend', 'Add a pretend friend', 'q') : ''}${G.players.length ? B('people', 'Remove someone', 'q') : ''}${!enough(G) ? '' : B('deal', soon() ? 'Deal the cards now' : 'Deal the cards', 'q')}`}${B('hostlink', 'Use another phone', 'q')}${B('del', 'Delete this game', 'q')}${B('shut', 'Close')}</div>`);
-const prizes = () => pop(`<h2>Prizes</h2><div class="menu">${Object.entries(PRIZES).map(([k, [t]]) => `<${host() ? `button data-a="prize" data-v="${k}"` : 'div'} class="pz"><small>${t}</small><b>${e(G.prizes[k] || (host() ? 'Tap to choose' : 'Nothing yet'))}</b></${host() ? 'button' : 'div'}>`).join('')}${B('shut', 'Close')}</div>`);
+const prizes = () => { const C = G.deal ? champions(G, over()) : {}, won = k => C[k]?.length ? `<small class="champ">${k === 'hero' && !over() ? 'Ahead so far' : 'Won by'}: <b>${e(names(C[k].map(p => p.id === meId() ? 'you' : p.name)))}</b></small>` : ''; pop(`<h2>Prizes</h2><div class="menu">${Object.entries(PRIZES).map(([k, [t]]) => `<${host() ? `button data-a="prize" data-v="${k}"` : 'div'} class="pz"><small>${t}</small><b>${e(G.prizes[k] || (host() ? 'Tap to choose' : 'Nothing yet'))}</b>${won(k)}</${host() ? 'button' : 'div'}>`).join('')}${B('shut', 'Close')}</div>`); };
 
 let lastHi = '', seen = new Set();
 const vid = load('rb-vid', null) || Math.random().toString(36).slice(2, 12); store('rb-vid', vid);
@@ -490,7 +491,7 @@ const act = {
     if (found.length === EGGS.length) setTimeout(() => confetti(40) || pop(`<div class="c"><div class="gcard">${geraldCard}</div><h2>You found the lot!</h2><p>Gerald likes you. He doesn’t like anyone. Your stamps are now his gold paw prints.</p>${OK}</div>`), 2500);
   },
   guesses: askNext, notnow: shut,
-  async guess(v) { const [q, x] = v.split(':'); if (await send('guess', { id: meId(), token: here().mine[meId()], q, v: x })) { askNext(); if (!toGuess().length) confetti(12); } },
+  async guess(v) { const [q, x] = v.split(':'); if (await send('guess', { id: meId(), token: here().mine[meId()], q, v: x })) { askNext(); if (!toGuess().length) confetti(12); } else if (closed(G, q)) askNext(); },
   bath(stamped) { // `stamped` is what to say first when you've just done one
     const { n, all, has } = fittings(), next = typeof stamped === 'string' && stamped && BATH[n + 1];
     pop(`<div class="c">${next ? `<h2>Well done!</h2><p>${e(stamped)}</p>` : `<h2>${all ? 'He’s finished it!' : 'Keith’s bathroom'}</h2>`}<div id="room">${bathroom(has, null, next?.[0])}</div><p id="say">${next ? `<b>${all ? 'Keith’s finished his bathroom! Gerald’s moved in.' : `Keith’s bathroom has ${next[1]} now. Tap it!`}</b>` : all ? 'Only took him since 2011. Gerald’s moved in.' : 'Do a resolution and he gets something new.'}</p>${B('shut', 'Close')}</div>`);

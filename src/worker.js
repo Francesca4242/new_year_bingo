@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { IDEAS } from '../public/words.js';
-import { deal, deadline, defaultYear, enough, ends, options, shuffle, DECK, FEWEST, wheelNames } from '../public/game.js';
+import { closed, deal, deadline, defaultYear, enough, ends, options, shuffle, DECK, FEWEST, wheelNames } from '../public/game.js';
 
 const SPIN_MS = 5400; // just under how long the page spins for
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -26,7 +26,7 @@ export default {
       const year = Number.isInteger(b?.year) && Math.abs(b.year - auto) <= 2 ? b.year : auto;
       if (!name) return fail('Your bingo needs a name.');
       // TEST_CLOCK is only for local tests, so they needn't wait for New Year.
-      const closes = env.TEST_CLOCK ? (b.closes > Date.now() ? b.closes : null) : deadline(b.closes, year);
+      const closes = env.TEST_CLOCK ? (Number.isInteger(b.closes) ? b.closes : null) : deadline(b.closes, year);
       const code = rand(12), host = rand(24);
       await env.GROUPS.get(env.GROUPS.idFromName(code)).create(name, host, year, closes);
       await list(env).add(code);
@@ -210,7 +210,7 @@ export class Group extends DurableObject {
       case 'guess': { // a prediction. One go at each question
         if (!mine) return { error: 'You can only do that on the phone you joined with.', status: 403 };
         if (!s.deal || !options(s, b.q).includes(b.v)) return { error: 'You can’t pick that one.' };
-        if (Date.now() >= ends(s)) return { error: 'Bit late for that.' };
+        if (closed(s, b.q) || Date.now() >= ends(s)) return { error: 'Voting’s closed on that one.' };
         const g = (s.guesses ??= {})[p.id] ??= {}; g[b.q] ??= b.v; return {};
       }
       case 'mark': // honour system: the page only offers your own, but this doesn't check
