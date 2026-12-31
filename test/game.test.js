@@ -23,3 +23,8 @@ test('a line is bingo, dated by its last stamp', () => {
 test('the year rolls over by itself', () => {
   for (const [y, m, want] of [[2026, 11, 2027], [2027, 0, 2027], [2027, 11, 2028], [2028, 0, 2028], [2031, 11, 2032]]) assert.equal(defaultYear(new Date(y, m, 31)), want);
 });
+test('every fact has a topic, a fact and an aside', async () => {
+  const { FACTS } = await import('../public/doreen.js');
+  assert.ok(FACTS.length >= 20); assert.equal(new Set(FACTS.map(f => f[1])).size, FACTS.length);
+  for (const f of FACTS) assert.ok(f.length === 3 && f.every(Boolean));
+});

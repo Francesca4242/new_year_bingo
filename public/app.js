@@ -1,6 +1,6 @@
-import { stat, defaultYear, smallestPool } from './game.js';
+import { shuffle, stat, defaultYear, smallestPool } from './game.js';
 import { hero, back, face } from './tarot.js';
-import { pick, READINGS, VERDICTS, SEALED, UNDO, SHUFFLE, EMPTY, REACT, WON, CALLS } from './doreen.js';
+import { pick, READINGS, VERDICTS, SEALED, UNDO, SHUFFLE, EMPTY, REACT, WON, CALLS, FACTS } from './doreen.js';
 const $ = i => document.getElementById(i), e = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
@@ -43,9 +43,13 @@ async function copy(t, ok = 'Copied. Paste it into your group chat.') { try { aw
 
 const prizes = L => `<h2 style="margin-top:36px">Prizes</h2><p>Three ways to win, so nobody is out by February.</p><div class="pz">${Object.entries(PRIZES).map(([k, [t, d]]) => `<section class="pap"><h3>${t}</h3><p class="sm">${d}</p><p><b>${e(G.prizes[k] || 'No prize chosen yet')}</b></p>${L ? `<p>${L[k].length ? (k === 'hero' ? 'Leading: ' : 'Won by ') + e(names(L[k].map(s => s.p.name))) : 'Still up for grabs'}</p>` : ''}${host() ? `<button class="q" data-a="prize" data-v="${k}">${G.prizes[k] ? 'Change' : 'Choose a prize'}</button>` : ''}</section>`).join('')}</div>`;
 
+// Works through a shuffled list, so no fact repeats until they have all been seen.
+let deck = shuffle([...FACTS.keys()]);
+const factBody = () => { const [t, f, d] = FACTS[deck[0]]; return `<small>${t}</small><p class="say">${f}</p><p><i>Doreen says: ${d}</i></p>`; };
+const facts = () => `<section class="pap facts"><h2>Doreen’s little book of facts</h2><div id="fact" aria-live="polite">${factBody()}</div><button class="q" data-a="fact">Tell me another</button></section>`;
 const landing = () => `<div class="two"><div class="lead"><h1>Your bingo card is your friends’ resolutions</h1><p>Everyone writes theirs. Mystic Doreen, clairvoyant and bingo caller, shuffles and deals them out. When a friend keeps a resolution, you stamp your card.</p>
   <form id="new"><label for="gn">Name your group</label><input id="gn" maxlength="40" autocomplete="off" placeholder="The Thursday lot"><label for="gy">Resolutions for</label><select id="gy">${[-1, 0, 1].map(i => defaultYear() + i).filter(y => y >= new Date().getFullYear()).map(y => `<option ${y === defaultYear() ? 'selected' : ''}>${y}</option>`).join('')}</select><div class="row" style="margin-top:14px"><button>Start a group</button></div></form>
-  ${Object.keys(groups).length ? `<h2 style="margin-top:28px">Your groups</h2><ul>${Object.entries(groups).map(([c, g]) => `<li class="r"><a style="color:inherit;padding:8px 0" href="/g/${e(c)}">${e(g.name || 'Unnamed group')}${g.year ? ' ' + e(g.year) : ''}</a></li>`).join('')}</ul>` : ''}</div><div class="tarot">${hero('Mystic Doreen')}</div></div>`;
+  ${Object.keys(groups).length ? `<h2 style="margin-top:28px">Your groups</h2><ul>${Object.entries(groups).map(([c, g]) => `<li class="r"><a style="color:inherit;padding:8px 0" href="/g/${e(c)}">${e(g.name || 'Unnamed group')}${g.year ? ' ' + e(g.year) : ''}</a></li>`).join('')}</ul>` : ''}</div><div class="tarot">${hero('Mystic Doreen')}</div></div>${facts()}`;
 
 function lobby() {
   const m = smallestPool(G.players), short = m < 8, mine = here().mine, mineIn = G.players.some(p => mine[p.id]), k = Math.ceil(8 / G.per) + 1;
@@ -55,7 +59,7 @@ function lobby() {
   <p class="sm">${short ? (G.players.length < k ? `You need at least ${k} people to fill the cards.` : 'Somebody needs to write more: each card needs 8 resolutions from other people.') : host() ? 'Deal once everybody is in.' : 'Waiting for the host to deal.'}</p></div><div class="tarot">${hero(G.year)}</div></div>
   <div class="two top"><section class="pap"><h2>Sealed so far: ${G.players.length}</h2><ul>${G.players.map(p => `<li class="r"><span><b>${e(p.name)}</b><br><small>${p.count} sealed</small></span><span class="row">${mine[p.id] ? `<button class="q" data-a="edit" data-v="${e(p.id)}">Edit</button>` : ''}${host() || mine[p.id] ? `<button class="q" data-a="ask-remove" data-v="${e(p.id)}">Remove</button>` : ''}</span></li>`).join('') || `<li class="r"><span>${EMPTY} Be the first.</span></li>`}</ul>
   ${host() ? `<div class="row sp"><b>Resolutions each</b><span class="step"><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></span></div><p style="margin-top:18px"><button class="q" data-a="hostlink">Copy my host link</button></p><p class="sm">Keep this one to yourself. It lets you run the game from another device.</p>` : ''}</section>
-  <section class="pap"><h2>How it works</h2><ol><li>Everyone seals ${G.per} things they’ll do in ${e(G.year)}.</li><li>The host deals. Your card holds other people’s resolutions.</li><li>Turn your tarot card to see your fortune: the one square fate has picked.</li><li>When someone keeps a resolution, it’s stamped on every card that has it.</li><li>First full line shouts bingo.</li></ol></section></div>${prizes()}`;
+  <section class="pap"><h2>How it works</h2><ol><li>Everyone seals ${G.per} things they’ll do in ${e(G.year)}.</li><li>The host deals. Your card holds other people’s resolutions.</li><li>Turn your tarot card to see your fortune: the one square fate has picked.</li><li>When someone keeps a resolution, it’s stamped on every card that has it.</li><li>First full line shouts bingo.</li></ol></section></div>${facts()}${prizes()}`;
 }
 function form() {
   const n = Math.max(G.per, draft.goals.length);
@@ -71,7 +75,7 @@ function cards() {
   return `<div class="tabs" role="group" aria-label="Whose card">${P.map(x => `<button data-a="who" data-v="${e(x.id)}" aria-pressed="${x.id === who}">${e(x.name)}</button>`).join('')}</div>
   <div class="two top"><div class="card n${D.size}"><div class="hd"><h2>${e(p.name)}’s card</h2><b>${status(s)}</b></div><div class="grid" style="--n:${D.size}">${D.cards[p.id].map(x => x === 'free' ? `<div class="sq free on"><span>Free ${e(G.year)}</span></div>` : `<button class="sq${G.wins[x] ? ' on' : ''}${seen && x === f ? ' f' : ''}" data-a="sq" data-v="${e(x)}"><em>${A[x].n}</em><span>${e(A[x].text)}</span><i>${e(A[x].name)}</i></button>`).join('')}</div></div>
   <div class="mid">${seen ? `<div class="tarot${flip ? ' flip' : ''}">${face(D.arcana[p.id])}${flip ? burst() : ''}</div><p style="margin-top:18px">${reading(p)}</p><p>I see ${e(fg.name)}. And they will:</p><p class="say">“${e(fg.text)}”</p><p>${G.wins[f] ? 'It came true. Doreen accepts tips.' : `Look for the gold square, number ${fg.n}. Help it happen.`}</p>` : `<button class="tarot" data-a="reveal" data-v="${e(p.id)}" aria-label="Turn over ${e(p.name)}’s fortune">${back}</button><p style="margin-top:18px" class="say">Tap to turn ${e(p.name)}’s fortune</p>`}
-  <div class="row"><button data-a="ask">Ask Mystic Doreen</button><button class="q" data-a="copycard">Copy card as text</button></div></div></div>`;
+  <div class="row"><button data-a="ask">Ask Mystic Doreen</button><button class="q" data-a="copycard">Copy card as text</button></div></div></div>${facts()}`;
 }
 const done = () => `<h1>Who kept one?</h1><p>Mark a resolution when it’s done and it’s stamped on every card that has it.</p><div class="two top" style="gap:0 24px">${G.players.map(p => `<section class="pap"><div class="row sp"><h2>${e(p.name)}</h2><b>${p.goals.filter(g => G.wins[g.id]).length} of ${p.goals.length}</b></div><ul>${p.goals.map(g => `<li class="r"><span class="num">${G.deal.numbers[g.id]}</span><span style="flex:1;overflow-wrap:anywhere" class="${G.wins[g.id] ? 'done' : ''}">${e(g.text)}</span><button ${G.wins[g.id] ? 'class="q"' : ''} data-a="mark" data-v="${e(g.id)}" style="flex:none" aria-label="${G.wins[g.id] ? 'Undo' : 'Mark done'}: ${e(g.text)}">${G.wins[g.id] ? 'Undo' : 'Done'}</button></li>`).join('')}</ul></section>`).join('')}</div>`;
 const status = s => s.full ? 'Full house' : s.bingo < Infinity ? 'Bingo' : s.away + ' to go';
@@ -109,7 +113,7 @@ const pull = () => { if (draft && $('f')) { draft.name = $('nm').value; draft.go
 const write = d => { draft = d; $('nav').hidden = true; $('app').innerHTML = form(); $('nm').focus(); scrollTo(0, 0); };
 const mark = id => { const d = !G.wins[id]; return send('mark', { goal: id, done: d }).then(r => { if (r && !d) msg(pick(UNDO)); }); };
 const act = {
-  shut, add: () => write({ name: '', goals: [] }), cancel() { draft = null; draw(); },
+  shut, fact() { deck.push(deck.shift()); $('fact').innerHTML = factBody(); }, add: () => write({ name: '', goals: [] }), cancel() { draft = null; draw(); },
   async edit(v) { const r = await send('mine', { id: v, token: here().mine[v] }); if (r) write({ id: v, name: G.players.find(p => p.id === v).name, goals: r.goals.map(g => g.text) }); },
   go(v) { view = v; draw(); scrollTo(0, 0); }, who(v) { who = v; draw(); },
   per: v => send('per', { per: G.per + +v }),

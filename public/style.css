@@ -52,6 +52,7 @@ dialog::backdrop{background:#22060be0}.mid{text-align:center}.mid p{margin-inlin
 #msg{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:480px;background:var(--ink);color:#fff;border:2px solid var(--gold);padding:12px 18px;border-radius:6px;z-index:9}
 .conf{position:fixed;top:-20px;width:14px;height:14px;border-radius:50%;animation:fall 2.6s linear forwards;pointer-events:none}
 @keyframes fall{to{transform:translateY(110vh)}}
+.facts .say{font-size:21px;max-width:44ch}.facts small{color:var(--rose);font-weight:800}
 /* Magic. Only transform and opacity move, so phones stay smooth. */
 main{position:relative}
 .sky{position:fixed;inset:0;pointer-events:none}

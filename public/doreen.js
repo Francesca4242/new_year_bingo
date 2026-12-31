@@ -29,3 +29,28 @@ export const REACT = ['Doreen saw it coming. She says that every time.', 'Somebo
 export const WON = ['Dabbers down! Nobody likes a show-off, but go on.', 'Eyes up, house called, spirits screaming.', 'Check the card! Then check it again, they look shifty.'];
 
 export const CALLS = { 1: 'On its own, bless it', 2: 'Me and my shadow', 3: 'Cup of tea', 4: 'Knock at the door, it’s fate', 5: 'High five from beyond', 6: 'Half a dozen eggs', 7: 'Lucky seven, allegedly', 8: 'Garden gate, mind the gnome', 9: 'Cat’s last life', 10: 'Ten out of ten, no notes', 11: 'Legs eleven', 12: 'A dozen doughnuts', 13: 'Unlucky for the others', 14: 'Two weeks’ holiday', 15: 'Fashionably late', 16: 'Never been haunted', 17: 'Dancing queen', 18: 'Old enough to know better', 19: 'Nearly twenty, still trying', 20: 'Perfect vision, says Doreen', 21: 'Key of the door, lost already', 22: 'Two little ducks, quack quack', 23: 'Two and three, wait and see', 24: 'All day long', 25: 'Duck and dive', 26: 'A to Z', 27: 'Gateway to heaven, no pushing', 28: 'In a state', 29: 'Twenty-nine, again', 30: 'Dirty thirty, wash your hands', 33: 'All the threes', 39: 'Steps, seven and otherwise', 40: 'Life begins', 44: 'Droopy drawers', 50: 'Half a century', 55: 'All the fives', 57: 'Beans meet destiny', 66: 'Clickety click', 76: 'Trombones', 90: 'Top of the shop' };
+
+// Checked facts: [topic, fact, Doreen's aside]. Keep "said to" wording where historians hedge.
+export const FACTS = [
+  ['New Year’s Eve', 'In Spain, people eat 12 grapes at midnight, one for each month, in time with the bells.', 'Chew, for heaven’s sake.'],
+  ['New Year’s Eve', 'In Denmark, throwing plates at your loved ones’ homes is meant to bring them luck.', 'Check they’re Danish first.'],
+  ['New Year’s Eve', 'In Colombia, people walk an empty suitcase round the block in the hope of a year full of travel.', 'Still cheaper than the airport.'],
+  ['New Year’s Eve', 'In Brazil, many people wear white and head for the beach, where some jump over seven waves.', 'White, near the sea. Brave.'],
+  ['New Year’s Eve', 'In Scotland, the first person through your door after midnight brings gifts such as coal, shortbread or whisky. Tall, dark-haired men are traditionally the luckiest.', 'I’ve left the door open since 1987.'],
+  ['New Year’s Eve', 'In Japan, temple bells ring 108 times to drive away 108 worldly passions, including greed and envy.', 'I’d need at least 110.'],
+  ['New Year’s Eve', 'In Japan, people eat long soba noodles at the year’s end. The length is a wish for a long life, and they snap easily, to cut off bad luck.', 'Medicinal noodles. I’m in.'],
+  ['New Year’s Eve', 'The first Times Square ball dropped in 1907. It was iron and wood, weighed 700 pounds and carried 100 light bulbs.', 'Mine fits in a handbag.'],
+  ['New Year’s Eve', 'The Times Square ball wasn’t dropped in 1942 or 1943, because of wartime light restrictions.', 'Midnight turned up anyway.'],
+  ['Resolutions', 'The Babylonians are often said to have made the first new year promises, about 4,000 years ago. They vowed to pay debts and return things they’d borrowed.', 'You know who you are. I want my casserole dish.'],
+  ['Resolutions', 'For the Babylonians, the new year began in March, when crops were planted.', 'So if January goes badly, you’ve got a spare.'],
+  ['Resolutions', 'January is named after Janus, the Roman god who could look back at the old year and forward to the new.', 'Two faces. I’ve got a cousin like that.'],
+  ['Resolutions', 'In one 2002 study, 46% of people who made a resolution were still succeeding six months later. Among people who wanted to change but didn’t make one, it was 4%.', 'So write it down, pet.'],
+  ['Resolutions', 'One of the earliest known mentions of “new year resolutions” is in a Boston newspaper from 1813.', 'Presumably followed by a gym advert.'],
+  ['Fortune telling', 'Tarot began as a card game in 15th-century Italy. There’s no sign of it being widely used for fortunes until the late 1700s.', 'Three hundred years of missed bookings.'],
+  ['Fortune telling', 'A Frenchman called Jean-Baptiste Alliette was among the first to give tarot cards fortune-telling meanings. He worked as Etteilla, his surname backwards.', 'Neerod. No, doesn’t work for me.'],
+  ['Fortune telling', 'The most famous tarot deck was drawn by the artist Pamela Colman Smith around 1909, and named after the publisher and the man who commissioned it.', 'Typical. Say her name: Pamela.'],
+  ['Fortune telling', 'John Dee, adviser to Elizabeth I, is said to have called up spirits with a black mirror. It’s in the British Museum, and tests show the stone came from Mexico.', 'I use the back of a spoon.'],
+  ['Fortune telling', 'At New Year in Finland, people melt a little tin, drop it in cold water and read their future in the shape.', 'It’s always a blob. Blobs are lucky.'],
+  ['Fortune telling', 'A Magic 8 Ball has 20 answers: ten yes, five no and five that won’t commit.', 'We trained together.'],
+  ['Fortune telling', 'The man behind the Magic 8 Ball, Albert Carter, was the son of a clairvoyant from Cincinnati.', 'She must have seen that coming.'],
+  ['Fortune telling', 'Fortune cookies probably started in Japan. Crackers with fortunes were being made near Kyoto in the 1870s.', 'A biscuit that talks back. Perfect.']];
