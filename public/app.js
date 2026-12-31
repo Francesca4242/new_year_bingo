@@ -21,6 +21,23 @@ const here = () => groups[code] ||= { mine: {} };
 const keep = () => { if (G) Object.assign(here(), { name: G.name, year: G.year }); store('rb-groups', groups); };
 const host = () => here().host;
 if (code) { const h = location.hash.match(/^#host=([2-9a-z]{24})$/); if (h) { here().host = h[1]; keep(); history.replaceState(null, '', location.pathname); } }
+// ---- Having it as an app ----
+// Android shares what's saved with the browser. An iPhone app starts empty, so while the instructions are up
+// the address carries this phone's games, and the app picks them up the first time it opens.
+const iPhone = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+const isApp = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
+if (iPhone) document.querySelector('link[rel=manifest]')?.remove(); // so the app opens on this address, not the front page
+let installer = null; addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installer = ev; });
+const packed = () => { const o = Object.fromEntries(Object.entries(groups).filter(([c, g]) => g.name && (!code || c === code)).slice(-6)); return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); };
+{
+  const m = location.hash.match(/^#app=([\w-]+)$/);
+  if (m) try {
+    const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+    for (const [c, g] of Object.entries(o)) if (/^[2-9a-z]{12}$/.test(c) && g && typeof g === 'object' && typeof g.name === 'string') groups[c] = { ...g, ...groups[c], mine: { ...g.mine, ...groups[c]?.mine } };
+    store('rb-groups', groups); store('rb-met', true);
+  } catch { }
+  if (m) history.replaceState(null, '', location.pathname);
+}
 const meId = () => (G.players.find(p => here().mine[p.id]) || G.players.find(p => p.id === here().twin))?.id;
 const myName = () => G.players.find(p => p.id === meId())?.name || here().name2 || '';
 const naming = () => !here().name2 && !meId();
@@ -60,7 +77,7 @@ const home = () => {
   if (setup) { const { i } = setup, [k, t, p, max] = STEPS[i]; return ask('start', say(`<h1><label for="nm">${t}</label></h1>${p ? `<p>${p}</p>` : ''}`), max, ['e.g. ' + pick(GAMES), 'e.g. ' + PRIZES.bingo[1][0], 'Your name'][i], i < 2 ? 'Next' : 'Start', `<div class="pair">${tx('stepback', 'Back')}${k === 'prize' ? tx('prizeidea', 'Give me an idea') + tx('skip', 'Skip') : ''}</div>`, setup[k]); }
   const L = Object.entries(groups).filter(([, g]) => g.name).reverse();
   return screen(`${balls}<h1>New Year, New Bingo</h1><p><b>Resolution bingo with your friends.</b> Your card is full of their New Year’s resolutions.</p>`, `<button class="tarot" data-a="story" aria-label="Meet Mystic Doreen">${doreen}</button>`,
-    `${B('start', 'Start a game')}${L.length ? B('games', L.length > 1 ? 'My games' : `Open ${e(L[0][1].name)}`, 'q', L.length > 1 ? '' : L[0][0]) : ''}${B('how', 'How to play', 'txt')}`);
+    `${B('start', 'Start a game')}${L.length ? B('games', L.length > 1 ? 'My games' : `Open ${e(L[0][1].name)}`, 'q', L.length > 1 ? '' : L[0][0]) : ''}<div class="pair">${B('how', 'How to play', 'txt')}${isApp() ? '' : B('getapp', 'Get the app', 'txt')}</div>`);
 };
 const tx = (a, t) => `<button type="button" class="txt" data-a="${a}" data-v="">${t}</button>`;
 const ask = (id, top, max, hint, go, extra = '', val = '') => `<form id="${id}" class="ask">${top}<input id="nm" maxlength="${max}" autocomplete="off" placeholder="${e(hint)}" value="${e(val)}"><button>${go}</button>${extra}</form>`;
@@ -288,7 +305,7 @@ function got(s) {
 function confetti(n) { if (!calm()) for (let i = 0; i < n; i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.cssText = `left:${Math.random() * 100}%;background:${['#a3202f', '#dba94a', '#0e5c5e', '#fffaf0'][i % 4]};animation-delay:${Math.random() * .8}s`; ($('dlg').open ? $('dlg') : document.body).append(c); setTimeout(() => c.remove(), 4000); } }
 
 // ---- The menu: everything you hardly ever need ----
-const menu = () => pop(`<div class="menu">${B('invite', 'Invite friends', 'q')}${B('prizes', 'Prizes', 'q')}${!G.deal && here().mine[meId()] ? B('edit', 'Change my resolutions', 'q') : ''}${B('how', 'How to play', 'q')}${host() ? B('hosting', 'Host settings', 'q') : ''}${B('shut', 'Close')}</div>`);
+const menu = () => pop(`<div class="menu">${B('invite', 'Invite friends', 'q')}${B('prizes', 'Prizes', 'q')}${!G.deal && here().mine[meId()] ? B('edit', 'Change my resolutions', 'q') : ''}${B('how', 'How to play', 'q')}${isApp() ? '' : B('getapp', 'Get the app', 'q')}${host() ? B('hosting', 'Host settings', 'q') : ''}${B('shut', 'Close')}</div>`);
 const hosting = () => pop(`<h2>Host settings</h2><div class="menu">${B('rename', 'Change the name', 'q')}${G.deal ? B('again', 'Deal again', 'q') : `<div class="step"><span>Resolutions each</span><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></div>${pretend() ? B('pretend', 'Add a pretend friend', 'q') : ''}${G.players.length ? B('people', 'Remove someone', 'q') : ''}${smallestPool(G.players) < 8 ? '' : B('deal', soon() ? 'Deal the cards now' : 'Deal the cards', 'q')}`}${B('hostlink', 'Use another phone', 'q')}${B('del', 'Delete this game', 'q')}${B('shut', 'Close')}</div>`);
 const prizes = () => pop(`<h2>Prizes</h2><div class="menu">${Object.entries(PRIZES).map(([k, [t]]) => `<${host() ? `button data-a="prize" data-v="${k}"` : 'div'} class="pz"><small>${t}</small><b>${e(G.prizes[k] || (host() ? 'Tap to choose' : 'Nothing yet'))}</b></${host() ? 'button' : 'div'}>`).join('')}${B('shut', 'Close')}</div>`);
 
@@ -302,7 +319,14 @@ function live(m) {
   if (m.t === 'spin') { spin = { ...m, from: angle, to: target(angle, m.win, m.names.length, m.r), at: performance.now(), done: false }; said = { q: WHO[Math.max(0, Math.floor(m.q * 1.5 * WHO.length - WHO.length / 2))], who: null }; paintWheel(); if (view !== 'wheel' && !draft) msg(`${m.by} is spinning the wheel.`); requestAnimationFrame(turning); }
 }
 
+const SHARE = '<svg viewBox="0 0 24 24" class="ico" aria-label="Share"><path d="M12 15V3m-4 4l4-4 4 4M7 10H5v11h14V10h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const act = {
+  async getapp() {
+    if (installer) { shut(); const i = installer; installer = null; i.prompt(); return; }
+    const L = iPhone ? [`Tap Share ${SHARE} in Safari. It might be behind the ••• button.`, 'Tap <b>Add to Home Screen</b>.', 'Tap <b>Add</b>.'] : ['Open your browser’s menu, usually ⋮ in the corner.', 'Tap <b>Add to Home screen</b> or <b>Install</b>.'];
+    pop(`<div class="c"><img class="appicon" src="/icon-192.png" alt="" width="84" height="84"><h2>Get the app</h2><ol class="how">${L.map((t, i) => `<li><i>${i + 1}</i><span>${t}</span></li>`).join('')}</ol>${OK}</div>`);
+    if (iPhone && Object.keys(groups).length) { history.replaceState(history.state, '', location.pathname + '#app=' + packed()); $('dlg').addEventListener('close', () => history.replaceState(history.state, '', location.pathname), { once: true }); }
+  },
   // Her life story, a pop-up at a time. The last one leads to the hidden game.
   story(v) { const i = +v || 0, [t, w, art] = STORY[i], last = i === STORY.length - 1; pop(`<div class="c"><div class="pic">${{ head, cat: thing(LOST[4][1]), ball: thing(LOST[7][1]), keys: thing(LOST[2][1]), keith }[art]}</div><h2>${t}</h2><p>${w}</p>${art === 'keys' && G && myName() && !draft ? B('hunting', 'Help me look', 'q') : ''}${last ? G && myName() && !draft ? B('trial', 'Put him on trial') : '' : B('story', 'Go on…', '', i + 1)}${B('shut', 'Close', 'txt')}</div>`); },
   trial() { shut(); court = null; from = 'play'; view = 'trial'; draw(); },

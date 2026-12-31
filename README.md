@@ -45,6 +45,10 @@ Whoever starts a game names it, sets the prizes and can delete it (menu, Host se
 
 `/admin` lists every game with a Delete button. It needs the `ADMIN_KEY` secret: 32 characters from `2-9a-z`, set with `npx wrangler secret put ADMIN_KEY`, then open `/admin#KEY` once on your phone.
 
+## As an app
+
+`public/app.webmanifest` and the icons let people add it to their home screen (Get the app). `share.jpg` is the picture shown when a link is sent. Its address in `index.html` has to be the full one, so change it if the site moves.
+
 ## Not enough people?
 
 Whoever started the game can add up to three pretend friends. Handy for pairs, or for trying it out on your own.
