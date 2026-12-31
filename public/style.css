@@ -58,7 +58,7 @@ dialog::backdrop{background:#22060be0}.mid{text-align:center}.mid p{margin-inlin
 /* The live room */
 .stage{display:grid;gap:14px 40px}.stage .strip{margin-bottom:0}
 @media(min-width:660px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr}.stage .wheelbox{grid-area:1/2/3/3}.stage .bubble{align-self:start}}
-@media(max-width:659px){#intro{gap:16px}#intro .tarot{max-width:172px}.env{width:84px;margin-bottom:6px}}
+@media(max-width:659px){#intro{display:block}#intro .tarot{float:left;width:116px;margin:0 16px 8px 0}#intro form{clear:left}#intro h1{font-size:32px}.env{width:84px;margin-bottom:6px}}
 .head{width:84px;flex:none}.bubble{display:flex;align-items:center;gap:14px;margin-top:20px}
 .bubble p{position:relative;margin:0;flex:1;background:#fffaf0;color:var(--ink);padding:12px 16px;border-radius:12px;min-height:74px;display:flex;align-items:center}
 .bubble p::before{content:"";position:absolute;left:-9px;top:50%;width:18px;height:18px;margin-top:-9px;background:inherit;transform:rotate(45deg)}
@@ -81,6 +81,25 @@ dialog::backdrop{background:#22060be0}.mid{text-align:center}.mid p{margin-inlin
 .float{position:fixed;bottom:80px;z-index:8;pointer-events:none;text-align:center;font-size:46px;line-height:1;animation:rise 3.2s ease-out forwards}.float small{display:block;font-size:15px;font-weight:800;background:var(--ink);color:#fff;border-radius:8px;padding:3px 8px}
 @keyframes rise{0%{transform:translateY(20px) scale(.4);opacity:0}12%{transform:translateY(0) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translateY(-55vh) rotate(14deg);opacity:0}}
 ::placeholder{color:#7c6353;opacity:1;font-style:italic}
+/* Proper bingo */
+.ticket{background:var(--paper);border-radius:6px;padding:0 14px 8px;-webkit-mask:radial-gradient(circle at 0 50%,#0000 5px,#000 5.5px) 0 0/51% 20px repeat-y,radial-gradient(circle at 100% 50%,#0000 5px,#000 5.5px) 100% 0/51% 20px repeat-y;mask:radial-gradient(circle at 0 50%,#0000 5px,#000 5.5px) 0 0/51% 20px repeat-y,radial-gradient(circle at 100% 50%,#0000 5px,#000 5.5px) 100% 0/51% 20px repeat-y}
+.bingo{display:flex;justify-content:center;gap:8px;margin:0 -14px 10px;padding:12px;background:var(--rose)}.bingo span{width:44px;height:44px;border-radius:50%;background:#fffaf0;color:var(--ink);font:25px/44px var(--deco);text-align:center;box-shadow:inset -4px -5px 0 #e3cfae}
+.foot{display:flex;justify-content:space-between;font-size:14px;font-weight:700;padding:8px 2px 0}.note{margin-top:14px}
+.ticket .sq.on::before{background:var(--dab);opacity:.46;inset:10% 4%;rotate:-14deg}.ticket .sq:nth-child(even).on::before{rotate:38deg;translate:3% -3%}.ticket .sq:nth-child(3n).on::before{rotate:80deg;translate:-2% 4%}
+.sq.dab::before{animation:dab .5s cubic-bezier(.3,1.6,.5,1)}@keyframes dab{from{transform:scale(2.2);opacity:0}}
+.pack{position:relative;display:block;width:min(270px,76vw);height:350px;margin:22px auto;padding:0;background:none;box-shadow:none;border-radius:0;animation:rattle 2.6s infinite}
+.pack .body,.pack .flap{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,#a3202f 0 22px,#b92b3b 22px 44px)}
+.pack .flap{top:0;height:52px;background:#dba94a;clip-path:polygon(0 12%,5% 0,10% 12%,15% 0,20% 12%,25% 0,30% 12%,35% 0,40% 12%,45% 0,50% 12%,55% 0,60% 12%,65% 0,70% 12%,75% 0,80% 12%,85% 0,90% 12%,95% 0,100% 12%,100% 100%,0 100%);border-bottom:3px dashed #fffaf0;z-index:1}
+.pack .body{top:52px;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:18px;box-shadow:0 8px 0 #33070f}
+.pack b{font:54px/1 var(--deco);color:#ffe3a0}.pack i{font:26px/1 var(--deco)}.pack em{font:22px/1.2 var(--deco);background:#fffaf0;color:var(--ink);padding:9px 16px;margin:18px 0 12px;transform:rotate(-3deg);max-width:100%;overflow-wrap:anywhere}.pack small{font-size:15px;font-weight:700}
+@keyframes rattle{0%,82%,100%{transform:none}86%{transform:rotate(-3deg)}90%{transform:rotate(3deg)}94%{transform:rotate(-2deg)}}
+.pack.tear{animation:none}.tear .flap{animation:rip .5s forwards}.tear .body{animation:away .5s .4s ease-in forwards}@keyframes rip{to{transform:translate(70%,-90px) rotate(38deg);opacity:0}}@keyframes away{to{transform:translateY(60vh);opacity:0}}
+.board{background:var(--deep);border:3px solid var(--gold);border-radius:10px;padding:18px;margin-top:20px}.board div{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:5px;margin-top:12px}
+.board span{font:18px/38px var(--deco);text-align:center;background:#2d050d;color:#b98790;border-radius:4px}.board .lit{background:#ffd36b;color:var(--ink)}
+.when{list-style:none;padding:0;display:grid;gap:12px;margin:14px 0 24px}.when li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:0}.when b{font:20px/1.25 var(--deco);color:var(--rose)}
+.demo{display:grid;gap:20px;align-items:center;margin-top:12px}@media(min-width:660px){.when{grid-template-columns:1fr 1fr;gap:14px 36px}.demo{grid-template-columns:300px 1fr}}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--rose);border:3px solid var(--rose);max-width:300px}.mini div{position:relative;background:#fff1ad;aspect-ratio:1/.92;padding:5px 6px;font-size:15px;line-height:1.1;font-weight:700}.mini small{display:block;font-size:14px;font-weight:500;font-style:italic}.mini .free{display:grid;place-items:center;font:19px var(--deco)}
+.mini .on::after{content:"";position:absolute;inset:8%;border-radius:48% 52% 55% 45%;background:#1f5fd0;opacity:.45;animation:dab .5s cubic-bezier(.3,1.6,.5,1)}
 /* Magic. Only transform and opacity move, so phones stay smooth. */
 main{position:relative}
 .sky{position:fixed;inset:0;pointer-events:none}
