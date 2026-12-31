@@ -1,0 +1,133 @@
+import { DurableObject } from 'cloudflare:workers';
+import { deal, need, smallestPool } from '../public/game.js';
+
+const json = (o, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
+const fail = (error, status = 400) => json({ error }, status);
+const ABC = '23456789abcdefghjkmnpqrstuvwxyz';
+const rand = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => ABC[b % ABC.length]).join('');
+const text = (v, max) => typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '';
+const PRIZES = ['bingo', 'fortune', 'hero'];
+
+export default {
+  async fetch(req, env) {
+    const { pathname } = new URL(req.url);
+    if (pathname === '/api/groups' && req.method === 'POST') {
+      const ip = req.headers.get('CF-Connecting-IP') || 'local';
+      if (env.NEW_LIMIT && !(await env.NEW_LIMIT.limit({ key: ip })).success) return fail('Too many new groups. Wait a minute and try again.', 429);
+      const name = text((await req.json().catch(() => null))?.name, 40);
+      if (!name) return fail('Give your group a name.');
+      const code = rand(12), host = rand(24);
+      await env.GROUPS.get(env.GROUPS.idFromName(code)).create(name, host);
+      return json({ code, host });
+    }
+    const m = pathname.match(/^\/api\/g\/([2-9a-z]{12})(\/ws)?$/);
+    if (m) return env.GROUPS.get(env.GROUPS.idFromName(m[1])).fetch(req);
+    return fail('Not found.', 404);
+  }
+};
+
+export class Group extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    ctx.blockConcurrencyWhile(async () => { this.s = await ctx.storage.get('state'); });
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+
+  async create(name, host) {
+    const d = new Date();
+    this.s = { name, host, year: d.getUTCFullYear() + (d.getUTCMonth() > 5 ? 1 : 0), per: 5, players: [], wins: {}, seen: {}, prizes: {}, deal: null };
+    await this.ctx.storage.put('state', this.s);
+  }
+
+  // What everyone may see. Resolutions stay sealed until the cards are dealt, and tokens never leave.
+  view() {
+    const { name, year, per, players, wins, seen, prizes, deal } = this.s;
+    return { name, year, per, wins, seen, prizes, deal, players: players.map(p => ({ id: p.id, name: p.name, count: p.goals.length, goals: deal ? p.goals : [] })) };
+  }
+
+  async fetch(req) {
+    if (!this.s) return fail('This group doesn’t exist. Check the link.', 404);
+    if (new URL(req.url).pathname.endsWith('/ws')) {
+      if (req.headers.get('Upgrade') !== 'websocket') return fail('Expected a websocket.', 426);
+      const [client, server] = Object.values(new WebSocketPair());
+      this.ctx.acceptWebSocket(server);
+      server.send(JSON.stringify(this.view()));
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    if (req.method === 'GET') return json(this.view());
+    if (req.method !== 'POST') return fail('Not allowed.', 405);
+    const b = await req.json().catch(() => null);
+    if (!b || typeof b !== 'object') return fail('Bad request.');
+
+    const before = structuredClone(this.s);
+    const r = this.apply(b);
+    if (r.error) { this.s = before; return fail(r.error, r.status); }
+    if (!r.readOnly) {
+      try { await this.ctx.storage.put('state', this.s); } catch (e) { this.s = before; throw e; }
+      const v = JSON.stringify(this.view());
+      for (const ws of this.ctx.getWebSockets()) try { ws.send(v); } catch { }
+    }
+    return json({ ...r.data, state: this.view() });
+  }
+
+  apply(b) {
+    const s = this.s, host = b.host === s.host, p = s.players.find(x => x.id === b.id);
+    const mine = p && (p.token === b.token);
+    const no = { error: 'Only the host can do that.', status: 403 };
+    switch (b.op) {
+      case 'mine':
+        return mine ? { readOnly: true, data: { goals: p.goals } } : { error: 'Open this on the phone that sealed them.', status: 403 };
+      case 'seal': {
+        if (s.deal) return { error: 'The cards are already dealt. Ask the host to deal again.' };
+        if (b.id && !mine) return { error: 'Open this on the phone that sealed them.', status: 403 };
+        const name = text(b.name, 24), texts = (Array.isArray(b.goals) ? b.goals : []).slice(0, 8).map(g => text(g, 70)).filter(Boolean);
+        if (!name) return { error: 'Add your name first.' };
+        if (s.players.some(x => x !== p && x.name.toLowerCase() === name.toLowerCase())) return { error: 'That name is taken. Add an initial.' };
+        if (texts.length < s.per) return { error: `${s.per - texts.length} more to write.` };
+        if (!p && s.players.length >= 40) return { error: 'This group is full at 40 people.' };
+        const old = [...(p?.goals || [])]; // unchanged wording keeps its id, and so its stamp
+        const goals = texts.map(t => { const i = old.findIndex(o => o.text === t); return i < 0 ? { id: rand(10), text: t } : old.splice(i, 1)[0]; });
+        for (const o of old) delete s.wins[o.id];
+        if (p) { Object.assign(p, { name, goals }); return { data: { id: p.id, token: p.token } }; }
+        const q = { id: rand(10), token: rand(24), name, goals };
+        s.players.push(q);
+        return { data: { id: q.id, token: q.token } };
+      }
+      case 'remove':
+        if (!host && !mine) return no;
+        if (!p) return { error: 'They have already gone.' };
+        if (s.deal) return { error: 'The cards are already dealt.' };
+        s.players = s.players.filter(x => x !== p);
+        for (const g of p.goals) delete s.wins[g.id];
+        return {};
+      case 'per':
+        if (!host) return no;
+        if (s.deal || !Number.isInteger(b.per) || b.per < 3 || b.per > 8) return { error: 'Choose between 3 and 8.' };
+        s.per = b.per; return {};
+      case 'deal':
+        if (!host) return no;
+        if (s.deal) return { error: 'The cards are already dealt.' };
+        if (b.size !== 3 && b.size !== 4) return { error: 'Choose a card size.' };
+        if (smallestPool(s.players) < need(b.size)) return { error: 'There aren’t enough resolutions to fill the cards.' };
+        s.deal = deal(s.players, b.size); s.seen = {}; return {};
+      case 'reopen':
+        if (!host) return no;
+        s.deal = null; s.seen = {}; return {};
+      case 'reveal':
+        if (!s.deal || !p) return { error: 'No fortune to turn yet.' };
+        s.seen[p.id] = true; return {};
+      case 'mark': // honour system: anyone with the group link can stamp
+        if (!s.deal || !s.players.some(x => x.goals.some(g => g.id === b.goal))) return { error: 'That resolution isn’t in play.' };
+        if (b.done) s.wins[b.goal] ??= Date.now(); else delete s.wins[b.goal];
+        return {};
+      case 'prize':
+        if (!host) return no;
+        if (!PRIZES.includes(b.key)) return { error: 'Unknown prize.' };
+        s.prizes[b.key] = text(b.text, 120); return {};
+      default: return { error: 'Unknown action.' };
+    }
+  }
+
+  webSocketMessage() { }
+  webSocketClose(ws) { try { ws.close(); } catch { } }
+}

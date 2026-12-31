@@ -1,0 +1,16 @@
+{
+  "name": "resolution-bingo",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // One Durable Object per group, so groups never share data.
+  "durable_objects": { "bindings": [{ "name": "GROUPS", "class_name": "Group" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Group"] }],
+  // Stops one address creating endless groups: 10 a minute.
+  "ratelimits": [{ "name": "NEW_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }]
+}

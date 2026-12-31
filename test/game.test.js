@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { deal, need, smallestPool, stat } from '../public/game.js';
+const make = (n, per) => [...Array(n)].map((_, i) => ({ id: 'p' + i, name: 'P' + i, goals: [...Array(per)].map((_, j) => ({ id: `p${i}g${j}`, text: 't' })) }));
+
+test('cards are full, unique, and never hold your own resolutions', () => {
+  for (const [n, per, size] of [[3, 4, 3], [2, 8, 3], [5, 5, 3], [5, 5, 4], [40, 8, 4]]) for (let k = 0; k < 20; k++) {
+    const P = make(n, per), d = deal(P, size);
+    assert.ok(smallestPool(P) >= need(size));
+    for (const p of P) {
+      const c = d.cards[p.id];
+      assert.equal(c.length, size * size); assert.equal(new Set(c).size, c.length);
+      assert.ok(!c.some(x => p.goals.some(g => g.id === x))); assert.ok(c.includes(d.fortunes[p.id]));
+    }
+  }
+});
+test('a line is bingo, dated by its last stamp', () => {
+  const P = make(4, 4), d = deal(P, 3), c = d.cards.p0;
+  assert.equal(stat(P[0], d, {}).away, 2);
+  assert.equal(stat(P[0], d, { [c[3]]: 5, [c[5]]: 9 }).bingo, 9);
+  assert.equal(stat(P[0], d, { [c[0]]: 5, [c[1]]: 9 }).bingo, Infinity);
+});
