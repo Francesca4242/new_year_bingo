@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deal, defaultYear, need, smallestPool, stat } from '../public/game.js';
+import { deadline, deal, defaultYear, need, smallestPool, stat } from '../public/game.js';
 const make = (n, per) => [...Array(n)].map((_, i) => ({ id: 'p' + i, name: 'P' + i, goals: [...Array(per)].map((_, j) => ({ id: `p${i}g${j}`, text: 't' })) }));
 
 test('cards are full, unique, and never hold your own resolutions', () => {
@@ -27,4 +27,10 @@ test('every fact has a topic, a fact and an aside', async () => {
   const { FACTS } = await import('../public/doreen.js');
   assert.ok(FACTS.length >= 20); assert.equal(new Set(FACTS.map(f => f[1])).size, FACTS.length);
   for (const f of FACTS) assert.ok(f.slice(0, 3).every(Boolean) && f.length >= 3 && (!f[3] || /^\d+-\d+$/.test(f[3])));
+});
+test('the deadline is somebody’s midnight on 1 January, and never in the past', () => {
+  const now = Date.UTC(2026, 11, 31, 9), h = 3600e3, utc = Date.UTC(2027, 0, 1);
+  for (const off of [-14, -5, 0, 5, 12]) assert.equal(deadline(utc + off * h, 2027, now), utc + off * h);
+  for (const bad of [utc + 20 * h, now - 1, 'x', undefined, NaN]) assert.equal(deadline(bad, 2027, now), null);
+  assert.equal(deadline(Date.UTC(2026, 0, 1), 2026, now), null);
 });

@@ -48,23 +48,49 @@ const today = `${new Date().getMonth() + 1}-${new Date().getDate()}`;
 let deck = shuffle([...FACTS.keys()]).sort((a, b) => (FACTS[b][3] === today) - (FACTS[a][3] === today));
 const factBody = () => { const [t, f, d] = FACTS[deck[0]]; return `<small>${t}</small><p class="say">${f}</p><p><i>Doreen says: ${d}</i></p>`; };
 const facts = () => `<section class="pap facts"><h2>Doreen’s little book of facts</h2><div id="fact" aria-live="polite">${factBody()}</div><button class="q" data-a="fact">Tell me another</button></section>`;
+// Countdown to midnight, on the server's clock so everyone's agrees.
+let skew = 0, filled = false;
+const left = () => G?.closes ? G.closes - Date.now() - skew : Infinity;
+const pad = n => String(n).padStart(2, '0');
+const clock = () => { const s = Math.max(0, Math.ceil(left() / 1000)), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24; return `${d ? d + (d > 1 ? ' days ' : ' day ') : ''}${pad(h)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
+const localTime = () => { const d = new Date(G.closes); return d.getHours() || d.getMinutes() ? ` (${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} where you are)` : ''; };
+const timer12 = () => left() > 0 && left() < Infinity ? `<div class="clock"><small>Doreen deals at midnight${localTime()}</small><b id="clock" role="timer">${clock()}</b></div>` : '';
+function tick() {
+  if (!G?.closes || G.deal) { $('last').hidden = true; return; }
+  const ms = left(), s = Math.ceil(ms / 1000);
+  if ($('clock')) $('clock').textContent = clock();
+  $('last').hidden = !(s > 0 && s <= 10); $('last').textContent = s;
+  if (ms <= 5000 && ms > 0 && draft && !filled) { filled = true; timesUp(); }
+  if (s === 0 || s === -1) draw();
+}
+setInterval(tick, 1000);
+// Five seconds to go and still typing: Doreen fills the gaps and seals it for you.
+function timesUp() {
+  pull();
+  if (!draft.name.trim()) return msg('Put your name in! Quick!');
+  const spare = shuffle(IDEAS.filter(x => !draft.goals.includes(x))), boxes = [...document.querySelectorAll('.g')].slice(0, G.per);
+  const gaps = boxes.filter(x => !x.value.trim()); gaps.forEach(x => x.value = spare.pop());
+  sealing = gaps.length ? `Time’s up! Doreen filled in ${gaps.length} for you. Good luck with that` : 'Time’s up! Sealed in the nick of time';
+  $('f').requestSubmit();
+}
+let sealing = '';
 const landing = () => `<div class="two"><div class="lead"><h1>Bingo, but with your friends’ resolutions</h1><p>You all write some down. Mystic Doreen mixes them up and deals everyone a card full of other people’s. Dave finally runs that 10k? You get a stamp. So you’d better start being nice to Dave.</p>
   <form id="new"><label for="gn">Name your group</label><input id="gn" maxlength="40" autocomplete="off" placeholder="The Thursday lot"><label for="gy">Resolutions for</label><select id="gy">${[-1, 0, 1].map(i => defaultYear() + i).filter(y => y >= new Date().getFullYear()).map(y => `<option ${y === defaultYear() ? 'selected' : ''}>${y}</option>`).join('')}</select><div class="row" style="margin-top:14px"><button>Start a group</button></div></form>
   ${Object.keys(groups).length ? `<h2 style="margin-top:28px">Your groups</h2><ul>${Object.entries(groups).map(([c, g]) => `<li class="r"><a style="color:inherit;padding:8px 0" href="/g/${e(c)}">${e(g.name || 'Unnamed group')}${g.year ? ' ' + e(g.year) : ''}</a></li>`).join('')}</ul>` : ''}</div><div class="tarot">${hero('Mystic Doreen')}</div></div>${facts()}`;
 
 function lobby() {
   const m = smallestPool(G.players), short = m < 8, mine = here().mine, mineIn = G.players.some(p => mine[p.id]), k = Math.ceil(8 / G.per) + 1;
-  return `<div class="two"><div class="lead"><h1>${e(G.name)}: right then, ${e(G.year)}</h1><p>Write down ${G.per} things you’re going to do. Nobody can see them until the cards are dealt, except Doreen, who says she won’t look.</p>
+  return `<div class="two"><div class="lead"><h1>${e(G.name)}: right then, ${e(G.year)}</h1><p>Write down ${G.per} things you’re going to do. Nobody can see them until the cards are dealt, except Doreen, who says she won’t look.</p>${timer12()}
   <div class="row" style="margin:18px 0"><button data-a="add">${mineIn ? 'Add someone on this phone' : 'Write my resolutions'}</button><button class="q" data-a="invite">Invite friends</button></div>
-  ${host() ? `<div class="row"><button data-a="deal" ${short ? 'disabled' : ''}>Shuffle and deal</button></div>` : ''}
-  <p class="sm">${short ? (G.players.length < k ? `You need at least ${k} people for this. Text someone.` : 'Not quite enough to go round. Get one more person in, or write a few more each.') : host() ? 'Wait till everyone’s in. Yes, even the one who’s always late.' : 'Now we wait for the host to deal. Get a drink.'}</p></div><div class="tarot">${hero(G.year)}</div></div>
+  ${host() ? `<div class="row"><button ${left() > 0 && left() < Infinity ? 'class="q"' : ''} data-a="deal" ${short ? 'disabled' : ''}>${left() > 0 && left() < Infinity ? 'Deal early' : 'Shuffle and deal'}</button></div>` : ''}
+  <p class="sm">${left() <= 0 ? 'Midnight’s been and gone and there still aren’t enough of you. The cards go out the second there are.' : short ? (G.players.length < k ? `You need at least ${k} people for this. Text someone.` : 'Not quite enough to go round. Get one more person in, or write a few more each.') : G.closes ? 'That’s enough people to play. Everyone else has until midnight.' : host() ? 'Wait till everyone’s in. Yes, even the one who’s always late.' : 'Now we wait for the host to deal. Get a drink.'}</p></div><div class="tarot">${hero(G.year)}</div></div>
   <div class="two top"><section class="pap"><h2>Sealed so far: ${G.players.length}</h2><ul>${G.players.map(p => `<li class="r"><span><b>${e(p.name)}</b><br><small>${p.count} sealed</small></span><span class="row">${mine[p.id] ? `<button class="q" data-a="edit" data-v="${e(p.id)}">Edit</button>` : ''}${host() || mine[p.id] ? `<button class="q" data-a="ask-remove" data-v="${e(p.id)}">Remove</button>` : ''}</span></li>`).join('') || `<li class="r"><span>${EMPTY} Be the first.</span></li>`}</ul>
   ${host() ? `<div class="row sp"><b>Resolutions each</b><span class="step"><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></span></div><p style="margin-top:18px"><button class="q" data-a="hostlink">Copy my host link</button></p><p class="sm">This one’s just for you. Anyone who has it can boss everyone about.</p>` : ''}</section>
-  <section class="pap"><h2>How it works</h2><ol><li>Everyone writes ${G.per} things they’ll do in ${e(G.year)}.</li><li>The host deals. You get a card of other people’s.</li><li>Turn over your tarot card. Doreen picks one square she’s got a feeling about.</li><li>Someone does one? Everyone who’s got it gets a stamp.</li><li>First to get a line shouts bingo. Out loud, wherever you are.</li></ol></section></div>${facts()}${prizes()}`;
+  <section class="pap"><h2>How it works</h2><ol><li>Everyone writes ${G.per} things they’ll do in ${e(G.year)}.</li><li>${G.closes ? 'At midnight Doreen deals, ready or not.' : 'The host deals.'} You get a card of other people’s.</li><li>Turn over your tarot card. Doreen picks one square she’s got a feeling about.</li><li>Someone does one? Everyone who’s got it gets a stamp.</li><li>First to get a line shouts bingo. Out loud, wherever you are.</li></ol></section></div>${facts()}${prizes()}`;
 }
 function form() {
   const n = Math.max(G.per, draft.goals.length);
-  return `<section class="pap" style="max-width:640px;margin:auto"><h1 style="font-size:34px">Seal your resolutions</h1><p>Pick things people can actually check. “Run 10k” is good. “Be more mindful” is not, and Doreen will sigh at you.</p><form id="f"><label for="nm">Your name</label><input id="nm" maxlength="24" autocomplete="off" value="${e(draft.name)}">
+  return `<section class="pap" style="max-width:640px;margin:auto"><h1 style="font-size:34px">Seal your resolutions</h1><p>Pick things people can actually check. “Run 10k” is good. “Be more mindful” is not, and Doreen will sigh at you.</p>${left() > 0 && left() < Infinity ? `${timer12()}<p class="sm">Any gaps at midnight and Doreen fills them in for you. Keep this page open.</p>` : ''}<form id="f"><label for="nm">Your name</label><input id="nm" maxlength="24" autocomplete="off" value="${e(draft.name)}">
   ${[...Array(n)].map((_, i) => `<label for="g${i}">Resolution ${i + 1}</label><input id="g${i}" class="g" maxlength="70" autocomplete="off" value="${e(draft.goals[i])}">`).join('')}<div class="row" style="margin-top:20px"><button>Seal them</button><button type="button" class="q" data-a="idea">Give me an idea</button><button type="button" class="q" data-a="cancel">Cancel</button></div></form></section>`;
 }
 // The same card always gives the same person the same reading.
@@ -97,8 +123,12 @@ function draw() {
   if (a) [...document.querySelectorAll('header [data-a],main [data-a]')].find(b => b.dataset.a === a && b.dataset.v === v)?.focus({ preventScroll: true });
 }
 function got(s) {
+  skew = s.now - Date.now(); delete s.now;
   if (JSON.stringify(s) === JSON.stringify(G)) return;
   const old = G; G = s; document.title = `${G.name} · New Year, New Bingo`; keep(); draw();
+  if (old && !old.deal && s.deal && s.closes && left() <= 0 && left() > -60000) {
+    pop(`<div class="mid"><span class="num big">12</span><h1>Happy New Year!</h1><p>The cards are out. No changing your mind now.</p><p><i>Give someone a kiss. Not Keith.</i></p><div class="row"><button data-a="shut">Show me my card</button></div></div>`); confetti();
+  }
   if (!old?.deal || !s.deal || JSON.stringify(old.deal) !== JSON.stringify(s.deal)) return;
   const fresh = Object.keys(s.wins).filter(i => !old.wins[i]);
   if (fresh.length === 1) call(fresh[0], old.wins); else if (fresh.length) msg(`${fresh.length} more done while you were out.`);
@@ -108,10 +138,13 @@ function call(id, before) {
   const g = goals()[id], D = G.deal, b = stats(before), a = stats(), who = L => L.map(s => s.p.name), has = L => e(names(L)) + (L.length > 1 ? ' have ' : ' has ');
   const nb = who(a.filter((s, i) => s.bingo < Infinity && b[i].bingo === Infinity)), fh = who(a.filter((s, i) => s.full && !b[i].full)), ft = G.players.filter(p => D.fortunes[p.id] === id).map(p => p.name), on = G.players.filter(p => D.cards[p.id].includes(id)).map(p => p.name);
   pop(`<div class="mid"><span class="num big">${g.n}</span><h1>${nb.length ? 'Bingo!' : fh.length ? 'Full house!' : CALLS[g.n] || 'Eyes down'}</h1><p><b>${e(g.name)}</b> only went and did it: ${e(g.text)}</p>${nb.length ? `<p class="say">${has(nb)} a line</p>` : ''}${fh.length ? `<p class="say">${has(fh)} a full card</p>` : ''}${ft.length ? `<p><b>A fortune came true</b> for ${e(names(ft))}.</p>` : ''}<p>${on.length ? `That’s a stamp for ${e(names(on))}.` : 'It wasn’t on anybody’s card, which is a shame, but it still counts for Resolution hero.'}</p><p><i>${pick(nb.length || fh.length ? WON : REACT)}</i></p><div class="row"><button data-a="shut">Carry on</button></div></div>`);
-  if (nb.length || fh.length || ft.length) for (let i = 0; i < 40; i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.cssText = `left:${Math.random() * 100}%;background:${['#a3202f', '#dba94a', '#0e5c5e', '#fffaf0'][i % 4]};animation-delay:${Math.random()}s`; $('dlg').append(c); setTimeout(() => c.remove(), 4000); }
+  if (nb.length || fh.length || ft.length) confetti();
+}
+function confetti() {
+  for (let i = 0; i < 40; i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.cssText = `left:${Math.random() * 100}%;background:${['#a3202f', '#dba94a', '#0e5c5e', '#fffaf0'][i % 4]};animation-delay:${Math.random()}s`; $('dlg').append(c); setTimeout(() => c.remove(), 4000); }
 }
 const pull = () => { if (draft && $('f')) { draft.name = $('nm').value; draft.goals = [...document.querySelectorAll('.g')].map(x => x.value); } };
-const write = d => { draft = d; $('nav').hidden = true; $('app').innerHTML = form(); $('nm').focus(); scrollTo(0, 0); };
+const write = d => { draft = d; filled = false; sealing = ''; $('nav').hidden = true; $('app').innerHTML = form(); $('nm').focus(); scrollTo(0, 0); };
 const mark = id => { const d = !G.wins[id]; return send('mark', { goal: id, done: d }).then(r => { if (r && !d) msg(pick(UNDO)); }); };
 const act = {
   shut, fact() { deck.push(deck.shift()); $('fact').innerHTML = factBody(); }, add: () => write({ name: '', goals: [] }), cancel() { draft = null; draw(); },
@@ -121,7 +154,7 @@ const act = {
   idea() { const i = [...document.querySelectorAll('.g')], t = i.find(x => !x.value.trim()), o = IDEAS.filter(x => !i.some(y => y.value === x)); if (!t) return msg('They’re all full. Rub one out first.'); t.value = o[Math.floor(Math.random() * o.length)]; t.focus(); },
   async invite() { if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: 'New Year, New Bingo', text: `${G.name} are doing New Year bingo. Get your resolutions in`, url: link }); } catch (x) { if (x.name === 'AbortError') return; } await copy(link); },
   hostlink: () => copy(`${link}#host=${host()}`, 'Host link copied. Save it somewhere private.'),
-  deal: () => pop(`<h2>Is everybody in?</h2><p>${e(names(G.players.map(p => p.name)))}.</p><p>Once you deal, everyone can read everyone’s. Last chance to take out the weird one.</p><div class="row"><button data-a="go-deal" data-v="3">Deal 3 by 3 cards</button>${smallestPool(G.players) >= 16 ? '<button data-a="go-deal" data-v="4">Deal 4 by 4, harder</button>' : ''}${X}</div>`),
+  deal: () => pop(`<h2>Is everybody in?</h2><p>${e(names(G.players.map(p => p.name)))}.</p><p>${left() > 0 && left() < Infinity ? 'Doreen will do this herself at midnight, so only do it if you can’t wait. ' : ''}Once you deal, everyone can read everyone’s. Last chance to take out the weird one.</p><div class="row"><button data-a="go-deal" data-v="3">Deal 3 by 3 cards</button>${smallestPool(G.players) >= 16 ? '<button data-a="go-deal" data-v="4">Deal 4 by 4, harder</button>' : ''}${X}</div>`),
   async 'go-deal'(v) { view = 'cards'; if (await send('deal', { size: +v })) { shut(); scrollTo(0, 0); } },
   'ask-remove': v => pop(`<h2>Remove ${e(G.players.find(p => p.id === v)?.name)}?</h2><p>Their resolutions go in the bin.</p><div class="row"><button data-a="remove" data-v="${e(v)}">Remove</button>${X}</div>`),
   async remove(v) { if (await send('remove', { id: v, token: here().mine[v] })) { delete here().mine[v]; keep(); draw(); shut(); } },
@@ -144,9 +177,9 @@ document.addEventListener('click', async ev => { const b = ev.target.closest('[d
 document.addEventListener('submit', async ev => {
   ev.preventDefault(); const b = ev.submitter, id = ev.target.id; if (b) b.disabled = true;
   try {
-    if (id === 'new') { const r = await post('/api/groups', { name: $('gn').value, year: +$('gy').value }); if (r) { groups[r.code] = { name: $('gn').value.trim(), host: r.host, mine: {} }; store('rb-groups', groups); location.href = '/g/' + r.code; } }
+    if (id === 'new') { const r = await post('/api/groups', { name: $('gn').value, year: +$('gy').value, closes: +new Date(+$('gy').value, 0, 1) }); if (r) { groups[r.code] = { name: $('gn').value.trim(), host: r.host, mine: {} }; store('rb-groups', groups); location.href = '/g/' + r.code; } }
     if (id === 'pf' && await send('prize', { key: ev.target.dataset.k, text: $('pz').value })) shut();
-    if (id === 'f') { pull(); const d = draft, r = await send('seal', { ...d, token: here().mine[d.id] }); if (r) { here().mine[r.id] = r.token; keep(); draft = null; draw(); scrollTo(0, 0); msg(`${pick(SEALED)}, ${d.name.trim()}.`); } }
+    if (id === 'f') { pull(); const d = draft, r = await send('seal', { ...d, token: here().mine[d.id] }); if (r) { here().mine[r.id] = r.token; keep(); draft = null; draw(); scrollTo(0, 0); msg(`${sealing || pick(SEALED)}, ${d.name.trim()}.`); } }
   } finally { if (b) b.disabled = false; }
 });
 const sorry = t => { $('app').innerHTML = `<div class="two"><div><h1>Doreen can’t find it</h1><p>${e(t)}</p><p><a style="color:inherit" href="/">Back to the start</a></p></div><div class="tarot">${back}</div></div>`; };

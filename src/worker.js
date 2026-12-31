@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { deal, defaultYear, need, smallestPool } from '../public/game.js';
+import { deal, deadline, defaultYear, need, smallestPool } from '../public/game.js';
 
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (error, status = 400) => json({ error }, status);
@@ -17,8 +17,10 @@ export default {
       const b = await req.json().catch(() => null), name = text(b?.name, 40), auto = defaultYear();
       const year = Number.isInteger(b?.year) && Math.abs(b.year - auto) <= 2 ? b.year : auto;
       if (!name) return fail('Your group needs a name.');
+      // TEST_CLOCK is only for local tests, so they needn't wait for New Year.
+      const closes = env.TEST_CLOCK ? (b.closes > Date.now() ? b.closes : null) : deadline(b.closes, year);
       const code = rand(12), host = rand(24);
-      await env.GROUPS.get(env.GROUPS.idFromName(code)).create(name, host, year);
+      await env.GROUPS.get(env.GROUPS.idFromName(code)).create(name, host, year, closes);
       return json({ code, host });
     }
     const m = pathname.match(/^\/api\/g\/([2-9a-z]{12})(\/ws)?$/);
@@ -34,15 +36,37 @@ export class Group extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
-  async create(name, host, year) {
-    this.s = { name, host, year, per: 5, players: [], wins: {}, seen: {}, prizes: {}, deal: null };
+  async create(name, host, year, closes) {
+    this.s = { name, host, year, closes, per: 5, players: [], wins: {}, seen: {}, prizes: {}, deal: null };
     await this.ctx.storage.put('state', this.s);
+    if (closes) await this.ctx.storage.setAlarm(closes);
+  }
+
+  // Midnight. Cloudflare wakes the group up even if nobody has the page open.
+  async alarm() {
+    if (!this.s?.closes) return;
+    if (Date.now() < this.s.closes) return this.ctx.storage.setAlarm(this.s.closes);
+    const before = structuredClone(this.s);
+    this.midnight();
+    try { await this.ctx.storage.put('state', this.s); } catch (e) { this.s = before; throw e; }
+    this.tell();
+  }
+
+  // Deals once midnight has passed. If there aren't enough people yet, the next one to seal sets it off.
+  midnight() {
+    const s = this.s;
+    if (s.closes && !s.deal && Date.now() >= s.closes && smallestPool(s.players) >= need(3)) { s.deal = deal(s.players, 3); s.seen = {}; }
+  }
+
+  tell() {
+    const v = JSON.stringify(this.view());
+    for (const ws of this.ctx.getWebSockets()) try { ws.send(v); } catch { }
   }
 
   // What everyone may see. Resolutions stay sealed until the cards are dealt, and tokens never leave.
   view() {
-    const { name, year, per, players, wins, seen, prizes, deal } = this.s;
-    return { name, year, per, wins, seen, prizes, deal, players: players.map(p => ({ id: p.id, name: p.name, count: p.goals.length, goals: deal ? p.goals : [] })) };
+    const { name, year, closes, per, players, wins, seen, prizes, deal } = this.s;
+    return { now: Date.now(), name, year, closes, per, wins, seen, prizes, deal, players: players.map(p => ({ id: p.id, name: p.name, count: p.goals.length, goals: deal ? p.goals : [] })) };
   }
 
   async fetch(req) {
@@ -64,8 +88,7 @@ export class Group extends DurableObject {
     if (r.error) { this.s = before; return fail(r.error, r.status); }
     if (!r.readOnly) {
       try { await this.ctx.storage.put('state', this.s); } catch (e) { this.s = before; throw e; }
-      const v = JSON.stringify(this.view());
-      for (const ws of this.ctx.getWebSockets()) try { ws.send(v); } catch { }
+      this.tell();
     }
     return json({ ...r.data, state: this.view() });
   }
@@ -88,9 +111,10 @@ export class Group extends DurableObject {
         const old = [...(p?.goals || [])]; // unchanged wording keeps its id, and so its stamp
         const goals = texts.map(t => { const i = old.findIndex(o => o.text === t); return i < 0 ? { id: rand(10), text: t } : old.splice(i, 1)[0]; });
         for (const o of old) delete s.wins[o.id];
-        if (p) { Object.assign(p, { name, goals }); return { data: { id: p.id, token: p.token } }; }
+        if (p) { Object.assign(p, { name, goals }); this.midnight(); return { data: { id: p.id, token: p.token } }; }
         const q = { id: rand(10), token: rand(24), name, goals };
         s.players.push(q);
+        this.midnight();
         return { data: { id: q.id, token: q.token } };
       }
       case 'remove':
@@ -112,12 +136,15 @@ export class Group extends DurableObject {
         s.deal = deal(s.players, b.size); s.seen = {}; return {};
       case 'reopen':
         if (!host) return no;
-        s.deal = null; s.seen = {}; return {};
+        s.deal = null; s.seen = {};
+        if (s.closes && Date.now() >= s.closes) s.closes = null; // after midnight the host deals by hand
+        return {};
       case 'reveal':
         if (!s.deal || !p) return { error: 'No fortune to turn yet.' };
         s.seen[p.id] = true; return {};
       case 'mark': // honour system: anyone with the group link can stamp
         if (!s.deal || !s.players.some(x => x.goals.some(g => g.id === b.goal))) return { error: 'That resolution isn’t in play.' };
+        if (b.done && s.closes && Date.now() < s.closes) return { error: `It’s not even ${s.year} yet. Nice try.` };
         if (b.done) s.wins[b.goal] ??= Date.now(); else delete s.wins[b.goal];
         return {};
       case 'prize':
