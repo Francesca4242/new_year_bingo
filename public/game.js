@@ -14,7 +14,7 @@ export function wheelNames(names) {
   const one = [...out]; while (out.length < 6) out.push(...one);
   return out;
 }
-export const sizeFor = people => people > 4 ? 5 : people > 2 ? 4 : 3; // squares along a side. One is free, the rest are resolutions
+export const sizeFor = people => people > 4 ? 5 : people > 2 ? 4 : 3; // If people do about half their list, somebody usually gets a line by the autumn. Squares along a side. One is free, the rest are resolutions
 export const FEWEST = 3; // people. The host can choose 2 to 10. In a small group resolutions go on a card more than once
 export const enough = s => s.players.length >= (s.min || FEWEST);
 

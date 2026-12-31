@@ -15,10 +15,11 @@ Every push to `main` is tested and deployed by GitHub Actions, once the reposito
 - `public/` is the page, `src/worker.js` is the API, `public/game.js` holds the rules both share.
 - Each group is its own Durable Object, reached only by its unguessable link. Groups cannot see each other.
 - The host gets the invite link before writing anything. Everyone can change their list until the deal.
-- Cards are 3 by 3 for two people, 4 by 4 for three or four, and 5 by 5 for more. One square is free, somewhere round the outside, and the rest are your friends' resolutions. In a small group some go on a card twice, never in the same line if that can be avoided.
+- Cards are 3 by 3 for two people, 4 by 4 for three or four, and 5 by 5 for more. If people do about half their resolutions, somebody gets a line in roughly 7 to 9 years out of 10, usually by the autumn. One square is free, somewhere round the outside, and the rest are your friends' resolutions. In a small group some go on a card twice, never in the same line if that can be avoided.
 - If someone's still writing at midnight, Doreen fills the gaps. Any she wrote can be swapped once for your own after the deal, in the same square on everyone's card. Ones people wrote themselves are fixed.
 - It takes three people to deal, unless the host changes Fewest people (2 to 10). Lowering it after midnight deals straight away.
-- Seven of Doreen's things are hidden, one per screen, in `EGGS` in `words.js`. What you've found is saved on your phone. Find them all and your stamps turn into Gerald's paw prints. Keith's bathroom (tap Doreen, keep going) is one tile a day for 24 days.
+- Seven of Doreen's things are hidden, one per screen, in `EGGS` in `words.js`. What you've found is saved on your phone. Find them all and your stamps turn into Gerald's paw prints. Keith's bathroom (in the menu) gets something new each time you do a resolution.
+- When you come back, Doreen says what friends have done since you last looked. If nothing's new, she keeps quiet.
 - Resolutions are not sent to anyone else's browser until the host deals.
 - Midnight at the start of the year, in the host's time zone, is the deadline. The Worker deals by itself then (a Durable Object alarm), and stamps are refused before it. Groups for the current year have no deadline, which is handy for trying it out.
 - New groups default to the coming year (this year until June, next year from July), and nobody has to choose.

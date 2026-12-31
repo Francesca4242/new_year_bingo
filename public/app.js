@@ -1,7 +1,7 @@
 import { shuffle, stat, defaultYear, enough, wheelNames } from './game.js';
 import { geraldCard, strut, doreen, head, back, face, ARCANA } from './tarot.js';
-import { STORY, EGGS, TILES, GAMES, pick, HINTS, IDEAS, PRIZES, PRETEND, WHO, READINGS, TIMES, FACTS } from './words.js';
-import { LOST, CLUTTER, CHARGES, SENTENCES, VISIONS, thing, newHunt, keith } from './games.js';
+import { STORY, EGGS, BATH, GAMES, pick, HINTS, IDEAS, PRIZES, PRETEND, WHO, READINGS, TIMES, FACTS } from './words.js';
+import { LOST, CLUTTER, CHARGES, SENTENCES, VISIONS, thing, newHunt, keith, bathroom } from './games.js';
 import { TEAS, SHAPES, brew, paint } from './tea.js';
 import { wheelSvg, wheelFrame, target, ease, SPIN_MS } from './wheel.js';
 window.started = true; // tells boot.js all the files arrived
@@ -100,9 +100,9 @@ function place() {
 }
 addEventListener('resize', () => { $('egg').innerHTML = ''; hide(); });
 
-const tiles = load('rb-tiles', { n: 0, day: '' });
-const HEART = '.#.#.' + '#####' + '#####' + '.###.' + '..#..', ORDER = [20, 1, 9, 24, 13, 4, 6, 22, 15, 3, 11, 19, 7, 0, 17, 10, 21, 8, 2, 16, 14, 23, 5, 18]; // the shape doesn't show until late on
-const wall = (n, fresh) => `<div class="wall">${[...HEART].map((c, i) => { const at = ORDER.indexOf(i); return i === 12 ? '<i class="tap"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14h15q9 0 9 11v3h-8v-3q0-3-3-3H8zM14 14V8m-5-1h10" fill="#dba94a" stroke="#2b1210" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></i>' : `<i class="${at < n ? c === '#' ? 'red' : 'blue' : ''}${fresh && at === n - 1 ? ' dab' : ''}"></i>`; }).join('')}</div>`;
+// Keith's bathroom: two things to start with, one more for each resolution you've done, and Gerald moves in when you've done the lot.
+const didIt = () => G?.players.find(p => p.id === meId())?.goals.filter(g => G.wins[g.id]).length || 0;
+const fittings = () => { const n = didIt(), all = G?.deal && n && n === G.players.find(p => p.id === meId())?.goals.length; return { n, all, has: [...BATH.slice(0, n + 2).map(b => b[0]), ...(all ? ['gerald'] : [])] }; };
 
 // ---- Before a game ----
 let setup = null; // starting a game: its name, the prize, then you
@@ -306,8 +306,9 @@ function find() {
 setInterval(() => { if (view === 'find' && hunt && !hunt.end && !hunt.told && Date.now() - hunt.at > 9000) { hunt.told = true; draw(); } }, 1000); // stuck? it starts to wobble
 
 const today = `${new Date().getMonth() + 1}-${new Date().getDate()}`;
-const newYear = i => /^New Year/.test(FACTS[i][0]); // today's first, then New Year, then fortune telling
-const deck = shuffle([...FACTS.keys()]).sort((a, b) => (FACTS[b][2] === today) - (FACTS[a][2] === today) || newYear(b) - newYear(a));
+// Today's fact first, then New Year ones with the fortune telling ones spread evenly among them.
+const newYear = i => /^New Year/.test(FACTS[i][0]), spread = a => shuffle(a).map((i, n) => [i, (n + .5) / a.length]), all = [...FACTS.keys()];
+const deck = [...spread(all.filter(newYear)), ...spread(all.filter(i => !newYear(i)))].sort((a, b) => (FACTS[b[0]][2] === today) - (FACTS[a[0]][2] === today) || a[1] - b[1]).map(x => x[0]);
 let court = null;
 function trial() {
   court ||= { q: shuffle([...CHARGES.keys()]).slice(0, 3), i: 0, g: 0 };
@@ -344,6 +345,31 @@ function draw() {
   if ($('cup')) { $('cup').append(cup.c); paint(cup); }
   if (a && !key) [...document.querySelectorAll('[data-a]')].find(b => b.dataset.a === a && b.dataset.v === v)?.focus({ preventScroll: true });
 }
+// ---- While you were away ----
+// This phone remembers which resolutions it knew were done. Coming back, Doreen says what's new, if anything is.
+let wasAway = true;
+const opened = () => G?.deal && here().opened === dealId();
+const caughtUp = () => { if (opened()) { here().known = { deal: dealId(), ids: Object.keys(G.wins) }; keep(); } };
+function roundup() {
+  if (!G || document.hidden) return;
+  if ($('dlg').open) return $('dlg').addEventListener('close', () => setTimeout(roundup, 300), { once: true });
+  wasAway = false; const k = here().known; if (!opened()) return;
+  caughtUp(); if (k?.deal !== dealId()) return;
+  const me = meId(), A = goals(), fresh = Object.keys(G.wins).filter(i => !k.ids.includes(i) && A[i] && A[i].pid !== me).sort((x, y) => G.wins[y] - G.wins[x]); if (!fresh.length) return;
+  const was = Object.fromEntries(Object.entries(G.wins).filter(([i]) => !fresh.includes(i))), mine = i => !!G.deal.cards[me]?.includes(i), now = G.players.map(p => stat(p, G.deal, G.wins)), I = now.find(x => x.p.id === me);
+  const won = now.filter(x => x.bingo < Infinity && stat(x.p, G.deal, was).bingo === Infinity).sort((a, b) => a.bingo - b.bingo), first = won.length && !G.players.some(p => stat(p, G.deal, was).bingo < Infinity);
+  const stamps = fresh.filter(mine).reduce((n, i) => n + G.deal.cards[me].filter(x => x === i).length, 0), near = now.filter(x => x.p.id !== me && x.away === 1).map(x => x.p.name), who = p => p.id === me ? 'You' : p.name;
+  const list = [...fresh].sort((x, y) => mine(y) - mine(x)), room = innerHeight < 640 ? 2 : 4;
+  const news = won.length ? `<p class="big">${e(names(won.map(x => who(x.p))))} got bingo!</p>${first && win('bingo') ? `<div class="won">${CUPPA}<b>${e(win('bingo'))}</b></div>` : ''}`
+    : `<p><b>${I && I.bingo === Infinity && I.away === 1 ? 'You need just 1 more for bingo!' : near.length ? `Watch out. ${e(names(near.slice(0, 2)))} ${near.length > 1 ? 'need' : 'needs'} just 1 more.` : I && I.bingo === Infinity ? `You need ${I.away} more for bingo.` : ''}</b></p>`;
+  pop(`<div class="c"><h2>While you were away</h2><p>${stamps ? `You got ${stamps > 1 ? `${stamps} new stamps` : 'a new stamp'}!` : 'No stamps for you, but look who’s been busy.'}</p><ul class="news">${list.slice(0, room).map(i => `<li class="${mine(i) ? 'on' : ''}"><i></i><span><b>${e(A[i].name)}</b> ${e(A[i].text)}</span></li>`).join('')}</ul>${list.length > room ? `<p>and ${list.length - room} more</p>` : ''}${news}${B('tocard', 'See my card')}</div>`);
+  if (stamps || won.length) confetti(won.length ? 40 : 12);
+}
+async function comeBack() { // back from another app: get the latest, then say what changed
+  try { const r = await fetch('/api/g/' + code); if (r.ok) got(await r.json()); } catch { return; }
+  roundup();
+}
+
 function got(s) {
   skew = s.now - Date.now(); delete s.now;
   if (JSON.stringify(s) === JSON.stringify(G)) return;
@@ -353,6 +379,8 @@ function got(s) {
   draw(); dabs.clear();
   if (dealt) confetti(40);
   if (!old?.deal || !s.deal || JSON.stringify(old.deal) !== JSON.stringify(s.deal)) return;
+  if (wasAway || document.hidden) return; // the round-up will cover it
+  caughtUp();
   const fresh = Object.keys(s.wins).filter(i => !old.wins[i]); if (!fresh.length) return;
   const st = w => G.players.map(p => stat(p, G.deal, w)), b = st(old.wins), a = st(s.wins), who = f => a.filter((x, i) => f(x, b[i])).map(x => x.p.name), g = goals()[fresh[0]];
   const line = who((x, y) => x.bingo < Infinity && y.bingo === Infinity), full = who((x, y) => x.full && !y.full), luck = G.players.filter(p => fresh.includes(G.deal.fortunes[p.id])).map(p => p.name);
@@ -363,7 +391,7 @@ function got(s) {
 function confetti(n) { if (!calm()) for (let i = 0; i < n; i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.cssText = `left:${Math.random() * 100}%;background:${['#a3202f', '#dba94a', '#0e5c5e', '#fffaf0'][i % 4]};animation-delay:${Math.random() * .8}s`; ($('dlg').open ? $('dlg') : document.body).append(c); setTimeout(() => c.remove(), 4000); } }
 
 // ---- The menu: everything you hardly ever need ----
-const menu = () => pop(`<div class="menu">${allGames().length > 1 ? B('games', 'Switch game', 'q') : B('home', 'Main screen', 'q')}${B('invite', 'Invite friends', 'q')}${B('prizes', 'Prizes', 'q')}${!G.deal && here().mine[meId()] ? B('edit', 'Edit my list', 'q') : ''}${B('how', 'How to play', 'q')}${tiles.n ? B('bath', 'Keith’s bathroom', 'q') : ''}${isApp() ? '' : B('getapp', 'Get the app', 'q')}${host() ? B('hosting', 'Host settings', 'q') : ''}${B('shut', 'Close')}</div>`);
+const menu = () => pop(`<div class="menu">${allGames().length > 1 ? B('games', 'Switch game', 'q') : B('home', 'Main screen', 'q')}${B('invite', 'Invite friends', 'q')}${B('prizes', 'Prizes', 'q')}${!G.deal && here().mine[meId()] ? B('edit', 'Edit my list', 'q') : ''}${B('how', 'How to play', 'q')}${G.deal && meId() ? B('bath', 'Keith’s bathroom', 'q') : ''}${isApp() ? '' : B('getapp', 'Get the app', 'q')}${host() ? B('hosting', 'Host settings', 'q') : ''}${B('shut', 'Close')}</div>`);
 const hosting = () => pop(`<h2>Host settings</h2><div class="menu">${B('rename', 'Change the name', 'q')}${G.deal ? B('again', 'Deal again', 'q') : `<div class="step"><span>Resolutions each</span><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></div><div class="step"><span>Fewest people<small>3 is best</small></span><button data-a="min" data-v="-1" aria-label="Fewer" ${G.min <= 2 ? 'disabled' : ''}>−</button><b>${G.min}</b><button data-a="min" data-v="1" aria-label="More" ${G.min >= 10 ? 'disabled' : ''}>+</button></div>${pretend() ? B('pretend', 'Add a pretend friend', 'q') : ''}${G.players.length ? B('people', 'Remove someone', 'q') : ''}${!enough(G) ? '' : B('deal', soon() ? 'Deal the cards now' : 'Deal the cards', 'q')}`}${B('hostlink', 'Use another phone', 'q')}${B('del', 'Delete this game', 'q')}${B('shut', 'Close')}</div>`);
 const prizes = () => pop(`<h2>Prizes</h2><div class="menu">${Object.entries(PRIZES).map(([k, [t]]) => `<${host() ? `button data-a="prize" data-v="${k}"` : 'div'} class="pz"><small>${t}</small><b>${e(G.prizes[k] || (host() ? 'Tap to choose' : 'Nothing yet'))}</b></${host() ? 'button' : 'div'}>`).join('')}${B('shut', 'Close')}</div>`);
 
@@ -386,7 +414,7 @@ const act = {
     if (iPhone && Object.keys(groups).length) { history.replaceState(history.state, '', location.pathname + '#app=' + packed()); $('dlg').addEventListener('close', () => history.replaceState(history.state, '', location.pathname), { once: true }); }
   },
   // Her life story, a pop-up at a time. The last one leads to the hidden game.
-  story(v) { const i = +v || 0, [t, w, art] = STORY[i], last = i === STORY.length - 1; pop(`<div class="c"><div class="pic">${{ head, cat: thing(LOST[4][1]), ball: thing(LOST[7][1]), keys: thing(LOST[2][1]), keith }[art]}</div><h2>${t}</h2><p>${w}</p>${art === 'keys' && found.length ? `<p><b>You’ve found ${found.length} of ${EGGS.length} so far.</b></p>` : ''}${art === 'keys' && G && myName() && !draft ? B('hunting', 'Help me look', 'q') : ''}${last ? B('bath', 'Help him finish it') + (G && myName() && !draft ? B('trial', 'Put him on trial', 'q') : '') : B('story', 'Go on…', '', i + 1)}${B('shut', 'Close', 'txt')}</div>`); },
+  story(v) { const i = +v || 0, [t, w, art] = STORY[i], last = i === STORY.length - 1; pop(`<div class="c"><div class="pic">${{ head, cat: thing(LOST[4][1]), ball: thing(LOST[7][1]), keys: thing(LOST[2][1]), keith }[art]}</div><h2>${t}</h2><p>${w}</p>${art === 'keys' && found.length ? `<p><b>You’ve found ${found.length} of ${EGGS.length} so far.</b></p>` : ''}${art === 'keys' && G && myName() && !draft ? B('hunting', 'Help me look', 'q') : ''}${last ? (G && meId() ? B('bath', 'See the bathroom') : '') + (G && myName() && !draft ? B('trial', 'Put him on trial', 'q') : '') : B('story', 'Go on…', '', i + 1)}${B('shut', 'Close', 'txt')}</div>`); },
   trial() { shut(); court = null; from = 'play'; view = 'trial'; draw(); },
   funfact() { pop(`<div class="c"><div class="pic">${head}</div><h2>${FACTS[deck[0]][0]}</h2><p class="ff">${FACTS[deck[0]][1]}</p>${B('shut', 'Ooh')}${B('funfact', 'Another one', 'txt')}</div>`); deck.push(deck.shift()); },
   shut, how, menu, prizes, hosting,
@@ -428,13 +456,13 @@ const act = {
     found.push(k); store('rb-found', found); $('egg').innerHTML = ''; hide(); msg(`${x[2]} ${found.length} of ${EGGS.length}.`);
     if (found.length === EGGS.length) setTimeout(() => confetti(40) || pop(`<div class="c"><div class="gcard">${geraldCard}</div><h2>You found the lot!</h2><p>Gerald likes you. He doesn’t like anyone. Your stamps are now his gold paw prints.</p>${OK}</div>`), 2500);
   },
-  // Keith's bathroom: 24 tiles round the tap, one a day.
-  bath(v) {
-    const today = new Date().toDateString(), add = v === 'add' && tiles.day !== today && tiles.n < 24;
-    if (add) { tiles.n++; tiles.day = today; store('rb-tiles', tiles); }
-    const done = tiles.n >= 24, can = !done && tiles.day !== today;
-    pop(`<div class="c">${wall(tiles.n, add)}<h2>${done ? 'It’s a heart!' : 'Keith’s bathroom'}</h2><p>${done ? 'He’s been planning it since 2011. I’ve got something in my eye.' : add ? pick(TILES) : can ? tiles.n ? 'He’s got the grout ready.' : 'He could do with a hand. One tile a day?' : 'It’s drying. Come back tomorrow.'}</p>${done ? '' : `<p><b>${tiles.n} of 24</b></p>`}${can ? B('bath', 'Stick a tile on', '', 'add') : ''}${B('shut', 'Close', can ? 'txt' : '')}</div>`);
-    if (add && done) confetti(40);
+  bath(stamped) { // `stamped` is what to say first when you've just done one
+    const { n, all, has } = fittings(), next = typeof stamped === 'string' && stamped && BATH[n + 1];
+    pop(`<div class="c">${next ? `<h2>Well done!</h2><p>${e(stamped)}</p>` : `<h2>${all ? 'He’s finished it!' : 'Keith’s bathroom'}</h2>`}<div id="room">${bathroom(has, null, next?.[0])}</div><p id="say">${next ? `<b>${all ? 'Keith’s finished his bathroom! Gerald’s moved in.' : `Keith’s bathroom has ${next[1]} now. Tap it!`}</b>` : all ? 'Only took him since 2011. Gerald’s moved in.' : 'Do a resolution and he gets something new.'}</p>${B('shut', 'Close')}</div>`);
+  },
+  fitting(k) {
+    const off = $('room').querySelector(`[data-v=${k}]`).classList.contains('go'); $('room').innerHTML = bathroom(fittings().has, off ? null : k);
+    $('say').textContent = k === 'gerald' ? 'He’s not getting out.' : BATH.find(b => b[0] === k)[2]; $('room').querySelector(`[data-v=${k}]`).focus({ preventScroll: true });
   },
   everyone() { const C = crowd(); pop(`<h2>${C.length} people</h2><ul class="all10">${C.map(c => `<li><b>${e(c.name)}</b><span>${c.in ? 'Done' : `${Math.min(c.n, G.per)} of ${G.per}`}</span></li>`).join('')}</ul>${OK}`); },
   gerald: () => msg(pick(['Gerald nods at you.', 'Gerald doesn’t do autographs.', 'Purr.', 'Gerald knows what you did.', 'Gerald would like some ham.'])),
@@ -446,13 +474,13 @@ const act = {
   hostlink: () => copy(`${link}#host=${host()}`).then(ok => ok ? msg('Copied. Send it to yourself, nobody else.') : pop(`<h2>Copy this</h2><p>Send it to yourself, nobody else.</p><p class="sel">${link}#host=${host()}</p>${OK}`)),
   prize: k => pop(`<form id="pf" data-k="${k}"><h2><label for="pz">${PRIZES[k][0]}</label></h2><input id="pz" maxlength="120" autocomplete="off" placeholder="They win…" value="${e(G.prizes[k])}"><button>Save</button><button type="button" class="txt" data-a="pidea" data-v="${k}">Give me an idea</button></form>`), pidea(k) { $('pz').value = pick(PRIZES[k][1].filter(x => x !== $('pz').value)); },
   who(v) { who = v; draw(); },
-  async open() { if (tearing) return; tearing = true; document.querySelector('.pack')?.classList.add('tear'); await new Promise(r => setTimeout(r, calm() ? 0 : 900)); tearing = false; here().opened = dealId(); who = meId(); keep(); draw(); },
+  async open() { if (tearing) return; tearing = true; document.querySelector('.pack')?.classList.add('tear'); await new Promise(r => setTimeout(r, calm() ? 0 : 900)); tearing = false; here().opened = dealId(); caughtUp(); who = meId(); keep(); draw(); },
   sq(v) { const g = goals()[v], w = G.wins[v], gold = G.deal.fortunes[who] === v, i = g.pid === meId(); pop(`<div class="c"><small>${e(g.name)} will</small><h2>${e(g.text)}</h2>${gold ? '<p>★ Your lucky square</p>' : ''}${w ? '<p><b>Done!</b></p>' : early() || i || PRETEND[g.name] ? '' : `<p>When ${e(g.name)} does it, you get a stamp.</p>`}${!early() && (i || PRETEND[g.name]) ? B('mark', w ? 'Not done after all' : i ? 'I did it!' : 'They did it!', w ? 'q' : '', v) : ''}${w ? '' : B('wonder', i ? 'Will I do it?' : 'Will they do it?', 'q', v)}${B('shut', 'Close', 'txt')}</div>`); },
   // You tick your own, and it lands on whoever has it on their card.
   async mark(v) {
     shut(); const done = !G.wins[v]; if (!await send('mark', { goal: v, done }) || !done || $('dlg').open || goals()[v]?.pid !== meId()) return;
     const on = G.players.filter(p => p.id !== meId() && G.deal.cards[p.id].includes(v)).map(p => p.name);
-    msg(on.length ? `Well done! Stamped on ${on.length > 3 ? `${on.length} cards` : `${names(on)}’s card${on.length > 1 ? 's' : ''}`}.` : 'Well done! It’s not on anyone’s card, but it still counts.'); confetti(12);
+    act.bath(on.length ? `Stamped on ${on.length > 3 ? `${on.length} cards` : `${names(on)}’s card${on.length > 1 ? 's' : ''}`}.` : 'It’s not on anyone’s card, but it still counts.'); confetti(12);
   },
   spin: () => $('spinbtn')?.disabled || shout({ t: 'spin' }),
   flip() { if (cards.up) return; cards.up = flipped = true; draw(); flipped = false; }, nextcard() { if (cards.i < 2) { cards.i++; cards.up = false; } else cards = null; draw(); },
@@ -531,5 +559,5 @@ if (!code) {
 }
 else try {
   const r = await fetch('/api/g/' + code), j = await r.json();
-  if (r.ok) { const n = here().name2?.toLowerCase(), p = j.players.find(p => p.name.toLowerCase() === n); if (p && !here().mine[p.id]) here().twin = p.id; got(j); connect(); document.addEventListener('visibilitychange', () => { if (!document.hidden) connect(); }); } else { if (r.status === 404) { delete groups[code]; store('rb-groups', groups); } sorry('Check you’ve got the whole link.'); }
+  if (r.ok) { const n = here().name2?.toLowerCase(), p = j.players.find(p => p.name.toLowerCase() === n); if (p && !here().mine[p.id]) here().twin = p.id; got(j); connect(); roundup(); document.addEventListener('visibilitychange', () => { if (document.hidden) wasAway = true; else { connect(); comeBack(); } }); } else { if (r.status === 404) { delete groups[code]; store('rb-groups', groups); } sorry('Check you’ve got the whole link.'); }
 } catch (x) { console.error(x); sorry('No signal. Try again in a minute.'); }

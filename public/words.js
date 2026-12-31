@@ -6,9 +6,11 @@ export const STORY = [
   ['How I got the gift', 'I fell off a donkey in Skegness in 1974. I’ve known things ever since.', 'ball'],
   ['I lose everything', 'Keys, teeth, bingo balls. Fancy a rummage?', 'keys'],
   ['That’s Gerald', 'He’s my cat. He only bites liars.', 'cat'],
-  ['And that’s Keith', 'My husband. He started the bathroom in 2011. We’ve got a tap. He does bring me tea every morning, mind.', 'keith']];
-// Helping Keith finish the bathroom, one tile a day.
-export const TILES = ['Lovely. It’s nearly straight.', 'Keith’s so pleased he’s put the kettle on.', 'He dropped one. We don’t talk about it.', 'He’s humming. That’s how you know he’s happy.', 'He says you’ve got the knack.', 'He stood back and nodded at it for ten minutes.', 'He’s saved you a custard cream.', 'He won’t tell me what it’s meant to be.'];
+  ['And that’s Keith', 'My husband. He started the bathroom in 2011. We’ve got a bath and a tap. He does bring me tea every morning, mind.', 'keith']];
+// Keith's bathroom. It starts with a bath and a tap, and gets the next thing each time you do a resolution. [picture, name, what Doreen says when you tap it]
+export const BATH = [['bath', 'a bath', 'Bubbles! He’s gone all out.'], ['tap', 'a tap', 'It drips. He says that’s normal.'],
+  ['loo', 'a loo', 'It flushes! He had a little cry.'], ['shower', 'a shower', 'Only cold, mind.'], ['mirror', 'a mirror', 'Keith! Knock first!'], ['light', 'a big light', 'I hate the big light.'], ['duck', 'a rubber duck', 'Quack. He does the voice.'],
+  ['plant', 'a plant', 'It’s plastic. He waters it anyway.'], ['towel', 'a good towel', 'Nobody’s allowed to use that one.'], ['radio', 'a radio', 'He only knows the chorus.']];
 // Things Doreen has lost. One is tucked away, very faintly, on each of these screens. [screen, which of LOST, what she says]
 export const EGGS = [
   ['home', 6, 'You found my slipper! I’ve been hopping since Tuesday.'], ['wait', 1, 'You found the remote! Keith’s been watching darts for a month.'], ['play', 5, 'You found my lottery ticket! It lost. Still.'],
@@ -99,4 +101,13 @@ export const FACTS = [
   ['New Year’s Eve', 'At New Year in Finland, people melt a little tin, drop it in cold water and read their future in the shape.'],
   ['Fortune telling', 'The Magic 8 Ball, the fortune-telling toy, has 20 answers: ten yes, five no and five that won’t commit.'],
   ['Fortune telling', 'The man behind the Magic 8 Ball, a fortune-telling toy, was the son of a clairvoyant from Cincinnati.'],
-  ['Fortune telling', 'Fortune cookies probably started in Japan. Crackers with fortunes were being made near Kyoto in the 1870s.']];
+  ['Fortune telling', 'Fortune cookies probably started in Japan. Crackers with fortunes were being made near Kyoto in the 1870s.'],
+  ['Fortune telling', 'A tarot deck has 78 cards. The 22 famous ones, like The Fool and The Lovers, are called the major arcana.'],
+  ['Fortune telling', 'The Death card in tarot hardly ever means death. Fortune tellers usually read it as a big change, or one thing ending so another can start.'],
+  ['Fortune telling', 'Some of the oldest tarot cards were made for the rulers of Milan in the 1400s. Four of the 78 are lost, including The Devil and The Tower.'],
+  ['Fortune telling', 'In France, tarot isn’t only for telling fortunes. People still play an ordinary card game with it.'],
+  ['Fortune telling', 'Marie Anne Lenormand told fortunes in Paris, and Napoleon’s wife Josephine was a customer. She was arrested more than once.'],
+  ['Fortune telling', 'Reading tea leaves is called tasseography, from “tasse”, the French for cup. This kind of fortune telling was all the rage in Victorian times.'],
+  ['Predicting the future', 'Mother Shipton, a Yorkshire prophetess, was said to have predicted the world would end in 1881. A Victorian bookseller later admitted he’d made that bit up.'],
+  ['Predicting the future', 'Nostradamus is famous for predicting the future, but he also published recipes for jam. One was a quince jelly fit for a king.'],
+  ['Predicting the future', 'In 2005, 110 people won big on an American lottery at once. It looked like fraud, but many had used the lucky numbers from their fortune cookies.']];
