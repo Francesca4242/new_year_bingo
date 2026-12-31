@@ -46,3 +46,9 @@ test('the wheel always stops on the winner, and is never empty', async () => {
     from = to;
   }
 });
+test('all 22 tarot cards are drawn, read and dealt without early repeats', async () => {
+  const { ARCANA, face } = await import('../public/tarot.js'), { READINGS } = await import('../public/doreen.js');
+  assert.equal(ARCANA.length, 22); assert.equal(READINGS.length, 22); assert.equal(new Set(ARCANA.map(a => a[2])).size, 22);
+  for (let i = 0; i < 22; i++) { assert.match(face(i), /<\/svg>$/); assert.ok(!/undefined|NaN/.test(face(i))); assert.ok(READINGS[i].every(Boolean)); }
+  const d = deal(make(22, 4), 3); assert.equal(new Set(Object.values(d.arcana)).size, 22);
+});

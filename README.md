@@ -21,3 +21,7 @@ Every push to `main` is tested and deployed by GitHub Actions, once the reposito
 - After the deal, anyone with the group link can stamp or undo a resolution. It runs on trust.
 
 `npm run dev` runs it locally and `npm test` checks the dealing and scoring.
+
+## Tarot
+
+The Tarot page is open all year, before and after the deal. Readings are kept on the reader's own phone. All 22 cards are drawn in `public/tarot.js`; only add new ones to the end of the list, because dealt cards remember their position.

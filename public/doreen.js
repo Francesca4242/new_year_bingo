@@ -11,7 +11,29 @@ export const READINGS = [
   ['The Lovers! Don’t look at me like that, I only turn them over.', 'The Lovers. I got this the week I met Keith, so be careful.'],
   ['The Tower. Now don’t panic. It’s only bad if you own a tower.', 'Oh. The Tower. Have you got contents insurance?'],
   ['The World! You’ll finish something this year. Not like Keith and that bathroom.', 'The World. Lovely card. I’d frame it, but then I’d be one short.'],
-  ['The Magician. I went out with one. Kept finding eggs.', 'The Magician. Someone’s going to surprise you. Try to act surprised.']];
+  ['The Magician. I went out with one. Kept finding eggs.', 'The Magician. Someone’s going to surprise you. Try to act surprised.'],
+  ['The Fool. It’s not an insult, love, it means a fresh start. It’s a bit of an insult.', 'The Fool. Off you go, bag on a stick, no coat. Text me when you get there.'],
+  ['The High Priestess. She knows things. She’s basically me with better curtains.', 'The High Priestess. Trust your gut. Not about kebabs.'],
+  ['The Empress. Treat yourself. The nice biscuits, not the ones for visitors.', 'The Empress! Things will grow. Could be tomatoes, could be the overdraft.'],
+  ['The Emperor. Somebody’s about to be very bossy. Check it’s not you.', 'The Emperor. Put your foot down about something. The bins, maybe.'],
+  ['The Hierophant. Nobody can say it. It means do what your nan told you.', 'The Hierophant. Ask someone older for advice. I’m free Wednesdays.'],
+  ['The Chariot! You’re going places. Check for a rail replacement bus.', 'The Chariot. Full steam ahead. I got this one the day I passed my test, on the sixth go.'],
+  ['Strength. That lion’s being held by kindness. Doesn’t work on Gerald.', 'Strength. You’ve got more than you think. You’ll still want help with the jar.'],
+  ['The Hermit. Have a night in. Turn your phone over. Not now, I’m talking.', 'The Hermit. That’s Keith in his shed.'],
+  ['Justice. You’ll get what’s coming to you. I mean that nicely.', 'Justice. Somebody owes you a tenner and they know it.'],
+  ['The Hanged Man. Look at it from another angle. Gerald’s only up there because he wants to be.', 'The Hanged Man. Nothing’s moving for a bit. Have a sit down.'],
+  ['Death! It’s only change, so stop crying. New job, new flat, new fringe.', 'Death. Something’s finishing. I’d say the milk.'],
+  ['Temperance. A bit of everything and not too much of it. I’ve never managed it either.', 'Temperance. Drink some water. I can see what you’ve had tonight.'],
+  ['The Devil. That’s Gerald on a Sunday. Watch out for bad habits, he’s got nine.', 'The Devil. You’ll be tempted. It’s the cheese counter, I can see it clearly.'],
+  ['Judgement. A big trumpet’s about to go off. You might want to answer it.', 'Judgement. Time to forgive somebody. I’m not ringing Maureen, but you go ahead.']];
+
+// The reading room: what you can ask about, and how Doreen wraps up.
+export const TOPICS = [
+  ['Just tell me', ['Overall? You’ll be fine. Take a coat.', 'I’ve seen worse. I’ve seen Maureen’s.', 'That’s a good spread, that. I’d have it framed if I hadn’t just used my last nail.', 'It all points to a Thursday. I don’t know which.']],
+  ['My resolutions', ['You’ll do at least one. I’m not saying which, because you’ll only do that one.', 'Start with the easy one. Everybody’s watching the hard one.', 'I can see you doing it. You’ve gone very red, but you’re doing it.', 'If you started today you’d be ahead of everyone. I’ve seen their cards.']],
+  ['Love', ['Somebody likes you. They’re just being strange about it.', 'Be nice to the next person who holds a door. That’s all I’m getting.', 'I met Keith at a tombola. I’m only saying, go to more tombolas.', 'You don’t need anyone, love. But if they can cook, hear them out.']],
+  ['Money', ['There’s money coming. There’s also a boiler coming.', 'Check your old coats. I’m seeing a fiver.', 'Don’t lend anything to a man called Clive.', 'You’ll be comfortable. I can’t tell if it’s money or slippers.']]];
+export const SPOTS = ['What’s been', 'What’s going on now', 'What’s coming'];
 
 export const VERDICTS = [
   'No. Next question.', 'Yes, but not in a way anyone will enjoy.', 'I’ve gone cold all over. No, hang on, the back door’s open.',

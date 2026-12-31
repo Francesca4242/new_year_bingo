@@ -31,9 +31,10 @@ export function shuffle(a, rnd = Math.random) {
   return a;
 }
 
+export const DECK = 22; // tarot cards in the pack
 // Fills each card with other people's goals, evening out how often each goal and each friend appears.
 export function deal(players, size, rnd = Math.random) {
-  const used = {}, cards = {}, fortunes = {}, numbers = {}, arcana = {}, taken = new Set();
+  const used = {}, cards = {}, fortunes = {}, numbers = {}, arcana = {}, taken = new Set(), deck = shuffle([...Array(DECK).keys()], rnd);
   shuffle(players.flatMap(p => p.goals.map(g => g.id)), rnd).forEach((id, i) => numbers[id] = i + 1);
   shuffle(players, rnd).forEach((p, i) => {
     const left = shuffle(players.flatMap(q => q.id === p.id ? [] : q.goals.map(g => ({ id: g.id, o: q.id }))), rnd);
@@ -45,7 +46,7 @@ export function deal(players, size, rnd = Math.random) {
       used[g.id] = (used[g.id] || 0) + 1; from[g.o] = (from[g.o] || 0) + 1; picked.push(g.id);
     }
     const c = shuffle(picked, rnd), f = c.find(x => !taken.has(x)) || c[0];
-    taken.add(f); fortunes[p.id] = f; arcana[p.id] = i % 8;
+    taken.add(f); fortunes[p.id] = f; arcana[p.id] = deck[i % DECK];
     if (size === 3) c.splice(4, 0, 'free');
     cards[p.id] = c;
   });

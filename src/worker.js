@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { deal, deadline, defaultYear, need, shuffle, smallestPool, wheelNames } from '../public/game.js';
+import { deal, deadline, defaultYear, need, shuffle, smallestPool, DECK, wheelNames } from '../public/game.js';
 
 const SPIN_MS = 5400; // just under how long the page spins for
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -189,6 +189,11 @@ export class Group extends DurableObject {
       if (now - (this.last.get(ws) || 0) < 250) return;
       this.last.set(ws, now);
       return this.live({ t: 'react', k: m.k, name: a.name });
+    }
+    if (m.t === 'tarot' && Number.isInteger(m.c) && m.c >= 0 && m.c < DECK) {
+      if (now - (this.last.get(ws) || 0) < 1000) return;
+      this.last.set(ws, now);
+      return this.live({ t: 'tarot', c: m.c, name: a.name }, ws);
     }
     if (m.t === 'spin') {
       if (now - (this.spun || 0) < SPIN_MS) return ws.send('{"t":"busy"}');
