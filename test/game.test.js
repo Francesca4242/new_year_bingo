@@ -61,6 +61,7 @@ test('all 22 tarot cards are drawn, read and dealt without early repeats', async
 test('all the words and pictures are there', async () => {
   const W = await import('../public/words.js'), G = await import('../public/games.js'), T = await import('../public/tea.js'), { shuffle } = await import('../public/game.js');
   assert.ok(W.FACTS.length >= 40 && new Set(W.FACTS.map(f => f[1])).size === W.FACTS.length && W.FACTS.every(f => f[1] && (!f[2] || /^\d+-\d+$/.test(f[2]))));
+  for (const [about, fact] of W.FACTS) assert.match(fact, /^New Year/.test(about) ? /new year|resolution|31 December|1 January/i : /fortune|future|predict|tarot/i, 'says what it’s about: ' + fact);
   assert.ok(W.HINTS.length === 8 && Object.values(W.PRETEND).every(L => new Set(L).size === 8));
   assert.ok(G.LOST.every(x => x.length === 2) && G.CLUTTER.every(x => x.length === 1) && G.VISIONS.every(v => v[0].startsWith('<') && v[1]) && G.SENTENCES.length === 4);
   assert.ok(T.TEAS.length === 20 && T.TEAS.every(t => /^#[0-9a-f]{6}$/.test(t[1])) && T.SHAPES.length === 20 && T.SHAPES.every(x => /^an? /.test(x[0]) && x[1].startsWith('M') && x[2]));

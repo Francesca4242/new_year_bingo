@@ -1,7 +1,7 @@
 import { shuffle, stat, defaultYear, enough, wheelNames } from './game.js';
-import { doreen, head, back, face, ARCANA } from './tarot.js';
+import { geraldCard, strut, doreen, head, back, face, ARCANA } from './tarot.js';
 import { STORY, EGGS, TILES, GAMES, pick, HINTS, IDEAS, PRIZES, PRETEND, WHO, READINGS, TIMES, FACTS } from './words.js';
-import { LOST, CLUTTER, CHARGES, SENTENCES, VISIONS, thing, newHunt, keith, strut } from './games.js';
+import { LOST, CLUTTER, CHARGES, SENTENCES, VISIONS, thing, newHunt, keith } from './games.js';
 import { TEAS, SHAPES, brew, paint } from './tea.js';
 import { wheelSvg, wheelFrame, target, ease, SPIN_MS } from './wheel.js';
 window.started = true; // tells boot.js all the files arrived
@@ -303,7 +303,8 @@ function find() {
 setInterval(() => { if (view === 'find' && hunt && !hunt.end && !hunt.told && Date.now() - hunt.at > 9000) { hunt.told = true; draw(); } }, 1000); // stuck? it starts to wobble
 
 const today = `${new Date().getMonth() + 1}-${new Date().getDate()}`;
-const deck = shuffle([...FACTS.keys()]).sort((a, b) => (FACTS[b][2] === today) - (FACTS[a][2] === today));
+const newYear = i => /^New Year/.test(FACTS[i][0]); // today's first, then New Year, then fortune telling
+const deck = shuffle([...FACTS.keys()]).sort((a, b) => (FACTS[b][2] === today) - (FACTS[a][2] === today) || newYear(b) - newYear(a));
 let court = null;
 function trial() {
   court ||= { q: shuffle([...CHARGES.keys()]).slice(0, 3), i: 0, g: 0 };
@@ -384,7 +385,7 @@ const act = {
   // Her life story, a pop-up at a time. The last one leads to the hidden game.
   story(v) { const i = +v || 0, [t, w, art] = STORY[i], last = i === STORY.length - 1; pop(`<div class="c"><div class="pic">${{ head, cat: thing(LOST[4][1]), ball: thing(LOST[7][1]), keys: thing(LOST[2][1]), keith }[art]}</div><h2>${t}</h2><p>${w}</p>${art === 'keys' && found.length ? `<p><b>You’ve found ${found.length} of ${EGGS.length} so far.</b></p>` : ''}${art === 'keys' && G && myName() && !draft ? B('hunting', 'Help me look', 'q') : ''}${last ? B('bath', 'Help him finish it') + (G && myName() && !draft ? B('trial', 'Put him on trial', 'q') : '') : B('story', 'Go on…', '', i + 1)}${B('shut', 'Close', 'txt')}</div>`); },
   trial() { shut(); court = null; from = 'play'; view = 'trial'; draw(); },
-  funfact() { pop(`<div class="c"><div class="pic">${head}</div><h2>Did you know?</h2><p class="ff">${FACTS[deck[0]][1]}</p>${B('shut', 'Ooh')}${B('funfact', 'Another one', 'txt')}</div>`); deck.push(deck.shift()); },
+  funfact() { pop(`<div class="c"><div class="pic">${head}</div><h2>${FACTS[deck[0]][0]}</h2><p class="ff">${FACTS[deck[0]][1]}</p>${B('shut', 'Ooh')}${B('funfact', 'Another one', 'txt')}</div>`); deck.push(deck.shift()); },
   shut, how, menu, prizes, hosting,
   start() { setup = { i: 0 }; atHome(); },
   stepback() { setup[STEPS[setup.i][0]] = $('nm').value; if (setup.i) setup.i--; else setup = null; atHome(); },
@@ -422,7 +423,7 @@ const act = {
   egg(k) {
     const x = EGGS.find(x => x[0] === k); if (!x || found.includes(k)) return;
     found.push(k); store('rb-found', found); $('egg').innerHTML = ''; hide(); msg(`${x[2]} ${found.length} of ${EGGS.length}.`);
-    if (found.length === EGGS.length) setTimeout(() => confetti(40) || pop(`<div class="c"><div class="strut">${strut}</div><h2>You found the lot!</h2><p>Gerald never likes anyone. He likes you. From now on your stamps are his gold paw prints.</p>${OK}</div>`), 2500);
+    if (found.length === EGGS.length) setTimeout(() => confetti(40) || pop(`<div class="c"><div class="gcard">${geraldCard}</div><h2>You found the lot!</h2><p>Gerald likes you. He doesn’t like anyone. Your stamps are now his gold paw prints.</p>${OK}</div>`), 2500);
   },
   // Keith's bathroom: 24 tiles round the tap, one a day.
   bath(v) {
