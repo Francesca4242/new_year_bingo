@@ -75,22 +75,30 @@ const balls = '<div class="balls" aria-hidden="true"><b>B</b><b>I</b><b>N</b><b>
 // ---- Things Doreen has lost ----
 // Small, faint, and only ever in an empty bit of curtain: if there's no room, it isn't there.
 const found = load('rb-found', []), nook = Math.random();
+let placing;
+const spot = () => code ? G && !naming() && !draft && !(G.deal && $('app').querySelector('.pack,.three')) ? view || 'wait' : '' : !setup && allGames().length ? 'home' : '';
+// Runs whenever the screen changes. It can't be tapped until everything has stopped moving and it's in a clear space.
 function hide() {
-  const box = $('egg'), k = code ? G && !naming() && !draft && !(G.deal && $('app').querySelector('.pack,.three')) ? view || 'wait' : '' : !setup && allGames().length ? 'home' : '', x = EGGS.find(x => x[0] === k);
-  box.innerHTML = ''; $('gerald').hidden = found.length < EGGS.length;
-  if (!x || found.includes(k)) return;
+  const box = $('egg'); box.style.pointerEvents = 'none'; if (box.firstChild?.dataset.v !== spot()) box.innerHTML = '';
+  clearTimeout(placing); placing = setTimeout(place, 700);
+}
+function place() {
+  if ($('dlg').open) return placing = setTimeout(place, 700);
+  const box = $('egg'), k = spot(), x = EGGS.find(x => x[0] === k); $('gerald').hidden = found.length < EGGS.length;
+  if (!x || found.includes(k)) return box.innerHTML = '';
   const m = $('app').getBoundingClientRect(), nth = (nook * 7 + EGGS.indexOf(x) * .37) % 1;
   const empty = (l, t, n) => [0, .5, 1].every(a => [0, .5, 1].every(b => document.elementFromPoint(l + a * n, t + b * n)?.matches('#app,.top,.mid,.foot,.tiles,.pair,.ticks,#crowd,.tabs')));
+  const old = box.firstChild; if (old && (old.dataset.lit || empty(old.offsetLeft, old.offsetTop, old.offsetWidth))) return box.style.pointerEvents = '';
   let at; // a big enough gap, or a smaller one, or failing that up on the lights
   for (const n of [34, 24]) {
     const free = []; for (let t = m.top + 2; t < m.bottom - n; t += 8) for (let l = m.left + 2; l < m.right - n - 2; l += 11) if (empty(l, t, n)) free.push([l, t, n]);
     if (free.length) { at = free[Math.floor(nth * free.length)]; break; }
   }
   const [l, t, n] = at || [m.left + m.width * (.2 + nth * .4), $('lights').getBoundingClientRect().bottom - 24, 24];
-  box.innerHTML = `<button data-a="egg" data-v="${k}" aria-label="Something Doreen lost" style="left:${l}px;top:${t}px;width:${n}px;height:${n}px">${thing(LOST[x[1]][1])}</button>`;
-  box.querySelector('svg').style.rotate = `${Math.round(nook * 60 - 30)}deg`;
+  box.innerHTML = `<button data-a="egg" data-v="${k}" ${at ? '' : 'data-lit="1"'} aria-label="Something Doreen lost" style="left:${l}px;top:${t}px;width:${n}px;height:${n}px">${thing(LOST[x[1]][1])}</button>`;
+  box.style.pointerEvents = ''; box.querySelector('svg').style.rotate = `${Math.round(nook * 60 - 30)}deg`;
 }
-let resized; addEventListener('resize', () => { $('egg').innerHTML = ''; clearTimeout(resized); resized = setTimeout(hide, 400); });
+addEventListener('resize', () => { $('egg').innerHTML = ''; hide(); });
 
 // ---- Before a game ----
 let setup = null; // starting a game: its name, the prize, then you
@@ -167,7 +175,7 @@ function room() {
   if (!$('crowd')) return;
   const C = crowd(), max = 4, S = C.length > max ? C.slice(0, max - 1) : C;
   $('crowd').innerHTML = S.map(c => `<li class="${c.in ? 'in' : 'busy'}${shown.has(c.name + c.in) ? '' : ' new'}"><i>${e([...c.name][0]?.toUpperCase())}</i><span>${e(c.name)}</span><small>${c.in ? 'Done' : `${Math.min(c.n, G.per)} of ${G.per}`}</small></li>`).join('') + (C.length > max ? `<li class="in"><i>+${C.length - S.length}</i><span>more</span><small>&nbsp;</small></li>` : '');
-  shown = new Set(C.map(c => c.name + c.in));
+  shown = new Set(C.map(c => c.name + c.in)); hide();
 }
 function tick() {
   if (!G?.closes || G.deal) { $('last').hidden = true; return; }
@@ -410,7 +418,7 @@ const act = {
   two: () => pop(`<h2>Play with just 2?</h2><p>Your resolutions will each go on the card a few times.${soon() ? ` Friends can still join until ${atTime().replace('at ', '')}.` : ' The cards come out straight away.'}</p>${B('two2', 'Yes, just us')}${NO}`), async two2() { shut(); await send('min', { min: 2 }); },
   egg(k) {
     const x = EGGS.find(x => x[0] === k); if (!x || found.includes(k)) return;
-    found.push(k); store('rb-found', found); hide(); msg(`${x[2]} ${found.length} of ${EGGS.length}.`);
+    found.push(k); store('rb-found', found); $('egg').innerHTML = ''; hide(); msg(`${x[2]} ${found.length} of ${EGGS.length}.`);
     if (found.length === EGGS.length) setTimeout(() => pop(`<div class="c"><div class="pic">${thing(LOST[4][1])}</div><h2>You found the lot!</h2><p>Gerald’s impressed. He’ll be sitting on the lights from now on.</p>${OK}</div>`), 2500);
   },
   gerald: () => msg(pick(['Miaow.', 'Gerald ignores you.', 'Purr.', 'Gerald knows what you did.', 'Gerald would like some ham.'])),
