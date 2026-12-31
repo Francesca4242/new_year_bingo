@@ -13,7 +13,7 @@ export const IDEAS = ['Run 5k without crying', 'Read 12 books', 'Cook dinner for
 export const PRIZES = {
   bingo: ['First to get bingo', ['Picks next year’s party theme', 'Everyone cooks them dinner', 'An ugly ornament they have to display', 'The pot. A fiver each']],
   fortune: ['First lucky square to come true', ['Picks the film every time for a year', 'A mystery present from the kitchen', 'Everyone sings to them', 'Sets everyone an extra resolution']],
-  hero: ['Did the most of their own', ['A toast and a very short speech', 'One favour from everybody', 'Breakfast made by whoever came last', 'Picks the next day out']]
+  hero: ['Does the most of their own list', ['A toast and a very short speech', 'One favour from everybody', 'Breakfast made by whoever came last', 'Picks the next day out']]
 };
 // Pretend players, for trying it out or making up the numbers.
 export const PRETEND = {
