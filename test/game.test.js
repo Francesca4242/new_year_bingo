@@ -26,5 +26,5 @@ test('the year rolls over by itself', () => {
 test('every fact has a topic, a fact and an aside', async () => {
   const { FACTS } = await import('../public/doreen.js');
   assert.ok(FACTS.length >= 20); assert.equal(new Set(FACTS.map(f => f[1])).size, FACTS.length);
-  for (const f of FACTS) assert.ok(f.length === 3 && f.every(Boolean));
+  for (const f of FACTS) assert.ok(f.slice(0, 3).every(Boolean) && f.length >= 3 && (!f[3] || /^\d+-\d+$/.test(f[3])));
 });

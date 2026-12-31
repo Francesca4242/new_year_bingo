@@ -44,7 +44,8 @@ async function copy(t, ok = 'Copied. Paste it into your group chat.') { try { aw
 const prizes = L => `<h2 style="margin-top:36px">Prizes</h2><p>Three ways to win, so nobody is out by February.</p><div class="pz">${Object.entries(PRIZES).map(([k, [t, d]]) => `<section class="pap"><h3>${t}</h3><p class="sm">${d}</p><p><b>${e(G.prizes[k] || 'No prize chosen yet')}</b></p>${L ? `<p>${L[k].length ? (k === 'hero' ? 'Leading: ' : 'Won by ') + e(names(L[k].map(s => s.p.name))) : 'Still up for grabs'}</p>` : ''}${host() ? `<button class="q" data-a="prize" data-v="${k}">${G.prizes[k] ? 'Change' : 'Choose a prize'}</button>` : ''}</section>`).join('')}</div>`;
 
 // Works through a shuffled list, so no fact repeats until they have all been seen.
-let deck = shuffle([...FACTS.keys()]);
+const today = `${new Date().getMonth() + 1}-${new Date().getDate()}`;
+let deck = shuffle([...FACTS.keys()]).sort((a, b) => (FACTS[b][3] === today) - (FACTS[a][3] === today));
 const factBody = () => { const [t, f, d] = FACTS[deck[0]]; return `<small>${t}</small><p class="say">${f}</p><p><i>Doreen says: ${d}</i></p>`; };
 const facts = () => `<section class="pap facts"><h2>Doreen’s little book of facts</h2><div id="fact" aria-live="polite">${factBody()}</div><button class="q" data-a="fact">Tell me another</button></section>`;
 const landing = () => `<div class="two"><div class="lead"><h1>Your bingo card is your friends’ resolutions</h1><p>Everyone writes theirs. Mystic Doreen, clairvoyant and bingo caller, shuffles and deals them out. When a friend keeps a resolution, you stamp your card.</p>

@@ -30,8 +30,32 @@ export const WON = ['Dabbers down! Nobody likes a show-off, but go on.', 'Eyes u
 
 export const CALLS = { 1: 'On its own, bless it', 2: 'Me and my shadow', 3: 'Cup of tea', 4: 'Knock at the door, it’s fate', 5: 'High five from beyond', 6: 'Half a dozen eggs', 7: 'Lucky seven, allegedly', 8: 'Garden gate, mind the gnome', 9: 'Cat’s last life', 10: 'Ten out of ten, no notes', 11: 'Legs eleven', 12: 'A dozen doughnuts', 13: 'Unlucky for the others', 14: 'Two weeks’ holiday', 15: 'Fashionably late', 16: 'Never been haunted', 17: 'Dancing queen', 18: 'Old enough to know better', 19: 'Nearly twenty, still trying', 20: 'Perfect vision, says Doreen', 21: 'Key of the door, lost already', 22: 'Two little ducks, quack quack', 23: 'Two and three, wait and see', 24: 'All day long', 25: 'Duck and dive', 26: 'A to Z', 27: 'Gateway to heaven, no pushing', 28: 'In a state', 29: 'Twenty-nine, again', 30: 'Dirty thirty, wash your hands', 33: 'All the threes', 39: 'Steps, seven and otherwise', 40: 'Life begins', 44: 'Droopy drawers', 50: 'Half a century', 55: 'All the fives', 57: 'Beans meet destiny', 66: 'Clickety click', 76: 'Trombones', 90: 'Top of the shop' };
 
-// Checked facts: [topic, fact, Doreen's aside]. Keep "said to" wording where historians hedge.
+// Checked facts: [topic, fact, Doreen's aside, optional month-day when it is shown first]. Keep "said to" wording where historians hedge.
 export const FACTS = [
+  ['Old new years', 'In England and Wales, New Year’s Day used to be 25 March, known as Lady Day. It stayed that way from 1155 until 1752.', 'Daffodils out, bit of sun. We had it right.', '3-25'],
+  ['Old new years', 'That made 24 March the old New Year’s Eve in England. Elizabeth I died on it in 1603, which people at the time still called 1602.', 'Missed the fireworks by a day.', '3-24'],
+  ['Old new years', 'Lady Day is the feast of the Annunciation, when the angel Gabriel told Mary she’d have a baby. It falls exactly nine months before Christmas.', 'Now that’s a prediction.', '3-25'],
+  ['Old new years', 'When England moved New Year to 1 January, 1751 was cut short. It began on 25 March, ended on 31 December and lasted only 282 days.', 'Resolutions were 23% easier that year.'],
+  ['Old new years', 'In 1752, Britain also skipped 11 days to fix its calendar. Wednesday 2 September was followed by Thursday 14 September.', 'I had a hair appointment on the 9th.'],
+  ['Old new years', 'The UK tax year starts on 6 April because of Lady Day. The old 25 March start was shifted to make up for the days lost in the calendar change.', 'Even the spirits can’t get you out of that one.', '4-6'],
+  ['Old new years', 'Scotland moved New Year’s Day to 1 January in 1600, but England waited until 1752. For a century and a half, crossing the border in February could change the year.', 'Jet lag, but on a horse.'],
+  ['Old new years', 'In the Gwaun Valley in Wales, people still celebrate the old New Year, Hen Galan, on 13 January. Children go door to door singing for sweets or money.', 'A second go. Very wise.', '1-13'],
+  ['Old new years', 'Nowruz, the Persian new year, begins at the spring equinox. Families set a table with seven things that start with the letter S.', 'Sausages, sherry, scones… I’ll keep going.', '3-20'],
+  ['Old new years', 'Ethiopia’s new year usually falls on 11 September. Its calendar has 13 months and runs seven to eight years behind most of the world’s.', 'So I’m not late. I’m Ethiopian.', '9-11'],
+  ['New Year’s Eve', 'In Ecuador, people burn stuffed dolls on New Year’s Eve to say goodbye to the old year. Some are made to look like politicians or celebrities.', 'I’m saying nothing.'],
+  ['New Year’s Eve', 'In Greece, a coin is baked into the New Year cake. Whoever finds it is said to have good luck all year.', 'And a good dentist, hopefully.'],
+  ['New Year’s Eve', 'In 1994, some islands in Kiribati had no 31 December. They jumped straight to 1 January 1995 when the date line moved.', 'Imagine the outfit you’d already bought.'],
+  ['New Year’s Eve', 'Samoa skipped 30 December 2011 altogether by switching sides of the date line. People went to bed on Thursday and woke up on Saturday.', 'I’ve had weekends like that.'],
+  ['New Year’s Eve', 'Christmas was banned in Scotland in 1640 and only became a public holiday there in 1958. That’s a big part of why Hogmanay is such a party.', 'All that pent-up jingling.'],
+  ['New Year’s Eve', 'Robert Burns sent “Auld Lang Syne” to a publisher in 1788, saying he’d taken it down from an old man. It was first printed with a different tune.', 'And nobody has known the second verse since.'],
+  ['Resolutions', 'On 31 December 1661, the diarist Samuel Pepys swore off wine and plays. He was drinking wine again before January was out.', 'A man after my own heart.'],
+  ['Resolutions', 'Pepys once decided a new theatre didn’t count towards his no-plays vow, because it hadn’t been built when he made it.', 'Don’t try that on this lot. It’s in writing.'],
+  ['Predicting the future', 'Before a sea battle in 249 BC, a Roman commander’s sacred chickens refused to eat, a terrible omen. The story goes that he threw them overboard, saying “let them drink”. He lost.', 'Always listen to the chickens.'],
+  ['Predicting the future', 'King Croesus asked the oracle at Delphi if he should attack Persia. She said he’d destroy a great empire. According to Herodotus, he did: his own.', 'Always ask a follow-up question.'],
+  ['Predicting the future', 'The oldest known Chinese writing is on oracle bones: ox bones and turtle shells used to ask about the future over 3,000 years ago.', 'And still easier to read than my prescription.'],
+  ['Predicting the future', 'The Etruscans predicted the future from sheep’s livers. A bronze practice liver survives in Italy, labelled with the names of the gods.', 'I tried it with a pâté. Nothing.'],
+  ['Predicting the future', 'Paul the Octopus correctly picked the winner of eight matches at the 2010 World Cup, including the final.', 'Eight for eight, and eight arms. Coincidence?'],
+  ['Predicting the future', 'In 1995, the engineer Bob Metcalfe predicted the internet would collapse within a year. It didn’t, so he put his article in a blender with water and ate it.', 'Now that is a forfeit. Take notes.'],
   ['New Year’s Eve', 'In Spain, people eat 12 grapes at midnight, one for each month, in time with the bells.', 'Chew, for heaven’s sake.'],
   ['New Year’s Eve', 'In Denmark, throwing plates at your loved ones’ homes is meant to bring them luck.', 'Check they’re Danish first.'],
   ['New Year’s Eve', 'In Colombia, people walk an empty suitcase round the block in the hope of a year full of travel.', 'Still cheaper than the airport.'],
