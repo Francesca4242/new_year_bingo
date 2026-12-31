@@ -1,4 +1,4 @@
-# Dabbers of Destiny
+# Mystic Resolution Bingo
 
 A New Year's Eve game for remote groups of friends. Everyone seals their resolutions, the host deals them
 onto each other's bingo cards, and each kept resolution is stamped on every card that has it.
@@ -6,7 +6,7 @@ onto each other's bingo cards, and each kept resolution is stamped on every card
 ## Put it online
 
 1. In the Cloudflare dashboard, open Workers and create an application by importing this GitHub repository.
-2. Keep the project name `dabbers-of-destiny`, leave the build command empty, and use `npx wrangler deploy` as the deploy command.
+2. Keep the project name `mystic-resolution-bingo`, leave the build command empty, and use `npx wrangler deploy` as the deploy command.
 3. Deploy. Cloudflare gives you a `workers.dev` address, and later pushes to `main` redeploy it.
 
 Or from a computer with Node: `npm install`, then `npm run deploy`.

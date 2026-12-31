@@ -98,7 +98,7 @@ function draw() {
 }
 function got(s) {
   if (JSON.stringify(s) === JSON.stringify(G)) return;
-  const old = G; G = s; document.title = `${G.name} · Dabbers of Destiny`; keep(); draw();
+  const old = G; G = s; document.title = `${G.name} · Mystic Resolution Bingo`; keep(); draw();
   if (!old?.deal || !s.deal || JSON.stringify(old.deal) !== JSON.stringify(s.deal)) return;
   const fresh = Object.keys(s.wins).filter(i => !old.wins[i]);
   if (fresh.length === 1) call(fresh[0], old.wins); else if (fresh.length) msg(`${fresh.length} more resolutions kept.`);
@@ -119,7 +119,7 @@ const act = {
   go(v) { view = v; draw(); scrollTo(0, 0); }, who(v) { who = v; draw(); },
   per: v => send('per', { per: G.per + +v }),
   idea() { const i = [...document.querySelectorAll('.g')], t = i.find(x => !x.value.trim()), o = IDEAS.filter(x => !i.some(y => y.value === x)); if (!t) return msg('Every line is full. Clear one first.'); t.value = o[Math.floor(Math.random() * o.length)]; t.focus(); },
-  async invite() { if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: 'Dabbers of Destiny', text: `Join ${G.name} for Dabbers of Destiny`, url: link }); } catch (x) { if (x.name === 'AbortError') return; } await copy(link); },
+  async invite() { if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: 'Mystic Resolution Bingo', text: `Join ${G.name} for Mystic Resolution Bingo`, url: link }); } catch (x) { if (x.name === 'AbortError') return; } await copy(link); },
   hostlink: () => copy(`${link}#host=${host()}`, 'Host link copied. Save it somewhere private.'),
   deal: () => pop(`<h2>Is everybody in?</h2><p>${e(names(G.players.map(p => p.name)))}.</p><p>Dealing breaks the seals: everyone will see everyone’s resolutions.</p><div class="row"><button data-a="go-deal" data-v="3">Deal 3 by 3 cards</button>${smallestPool(G.players) >= 16 ? '<button data-a="go-deal" data-v="4">Deal 4 by 4, harder</button>' : ''}${X}</div>`),
   async 'go-deal'(v) { view = 'cards'; if (await send('deal', { size: +v })) { shut(); scrollTo(0, 0); } },
@@ -136,7 +136,7 @@ const act = {
   prize: k => pop(`<h2>${PRIZES[k][0]}</h2><form id="pf" data-k="${k}"><label for="pz">The prize</label><input id="pz" maxlength="120" value="${e(G.prizes[k])}"><p class="sm">Or tap an idea:</p>${PRIZES[k][2].map(t => `<button type="button" class="q" data-a="pick" data-v="${e(t)}" style="display:block;width:100%;text-align:left;margin-top:8px">${e(t)}</button>`).join('')}<div class="row" style="margin-top:18px"><button>Save prize</button>${X}</div></form>`),
   pick(v) { $('pz').value = v; },
   copycard() { const p = G.players.find(x => x.id === who), A = goals(), f = A[G.deal.fortunes[who]]; return copy(`${p.name}’s ${G.year} bingo card\n` + G.deal.cards[who].filter(x => x !== 'free').map(x => `${G.wins[x] ? '[x]' : '[ ]'} ${A[x].n}. ${A[x].name}: ${A[x].text}`).join('\n') + (G.seen[who] ? `\nFortune: ${f.name} will “${f.text}”` : '')); },
-  copytable: () => copy(`${G.name}, Dabbers of Destiny ${G.year}\n` + order().map((s, i) => `${i + 1}. ${s.p.name}: ${status(s)}, ${s.own} own kept`).join('\n') + '\n' + link)
+  copytable: () => copy(`${G.name}, Mystic Resolution Bingo ${G.year}\n` + order().map((s, i) => `${i + 1}. ${s.p.name}: ${status(s)}, ${s.own} own kept`).join('\n') + '\n' + link)
 };
 if ($('app').firstElementChild) $('app').firstElementChild.textContent = pick(SHUFFLE);
 const busy = new Set();
