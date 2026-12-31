@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
-import { deal, deadline, defaultYear, need, smallestPool } from '../public/game.js';
+import { deal, deadline, defaultYear, need, shuffle, smallestPool, wheelNames } from '../public/game.js';
 
+const SPIN_MS = 5400; // just under how long the page spins for
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (error, status = 400) => json({ error }, status);
 const ABC = '23456789abcdefghjkmnpqrstuvwxyz';
@@ -155,6 +156,48 @@ export class Group extends DurableObject {
     }
   }
 
-  webSocketMessage() { }
-  webSocketClose(ws) { try { ws.close(); } catch { } }
+  // Live chatter: who is here, reactions and the wheel. None of it is stored.
+  // Only pages that have said "hi" get these, so a page from before this existed isn't confused by them.
+  live(m, not) {
+    const t = JSON.stringify(m);
+    for (const ws of this.ctx.getWebSockets()) if (ws !== not && ws.deserializeAttachment()?.v) try { ws.send(t); } catch { }
+  }
+
+  people(not) {
+    const by = new Map();
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws !== not && ws.deserializeAttachment();
+      if (a?.name && !(by.get(a.v)?.st === 'writing')) by.set(a.v, a);
+    }
+    return [...by.values()];
+  }
+
+  webSocketMessage(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > 800) return;
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m !== 'object') return;
+    const a = ws.deserializeAttachment(), now = Date.now();
+    if (m.t === 'hi') {
+      const v = text(m.v, 16); if (!v) return;
+      const pids = (Array.isArray(m.pids) ? m.pids : []).slice(0, 12).filter(i => this.s?.players.some(p => p.id === i));
+      ws.serializeAttachment({ v, name: text(m.name, 24), pids, st: m.st === 'writing' ? 'writing' : 'looking', n: Math.min(8, Math.max(0, m.n | 0)) });
+      return this.live({ t: 'here', people: this.people() });
+    }
+    if (!a?.name) return;
+    this.last ||= new WeakMap();
+    if (m.t === 'react' && [0, 1, 2, 3].includes(m.k)) {
+      if (now - (this.last.get(ws) || 0) < 250) return;
+      this.last.set(ws, now);
+      return this.live({ t: 'react', k: m.k, name: a.name });
+    }
+    if (m.t === 'spin') {
+      if (now - (this.spun || 0) < SPIN_MS) return ws.send('{"t":"busy"}');
+      this.spun = now;
+      let names = wheelNames([...this.s.players.map(p => p.name), ...this.people().map(p => p.name)]);
+      if (names.length > 16) names = shuffle(names).slice(0, 16);
+      return this.live({ t: 'spin', by: a.name, names, win: Math.floor(Math.random() * names.length), q: Math.random(), r: Math.random() });
+    }
+  }
+  webSocketClose(ws) { try { ws.close(); } catch { } this.live({ t: 'here', people: this.people(ws) }, ws); }
+  webSocketError(ws) { this.live({ t: 'here', people: this.people(ws) }, ws); }
 }

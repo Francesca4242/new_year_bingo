@@ -34,3 +34,15 @@ test('the deadline is somebody’s midnight on 1 January, and never in the past'
   for (const bad of [utc + 20 * h, now - 1, 'x', undefined, NaN]) assert.equal(deadline(bad, 2027, now), null);
   assert.equal(deadline(Date.UTC(2026, 0, 1), 2026, now), null);
 });
+test('the wheel always stops on the winner, and is never empty', async () => {
+  const { wheelNames } = await import('../public/game.js'), { target } = await import('../public/wheel.js');
+  assert.equal(wheelNames([]).length, 6);
+  assert.deepEqual(wheelNames(['Keith', 'keith', 'Al']).filter(n => n.toLowerCase() === 'keith'), ['Keith']);
+  let from = 0;
+  for (let i = 0; i < 3000; i++) {
+    const n = 6 + i % 11, win = i % n, to = target(from, win, n, Math.random());
+    assert.ok(to - from >= 2160 && to - from < 2520);
+    assert.equal(Math.floor((((-to % 360) + 360) % 360) / (360 / n)), win);
+    from = to;
+  }
+});

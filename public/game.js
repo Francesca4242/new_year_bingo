@@ -6,6 +6,14 @@ export function deadline(closes, year, now = Date.now()) {
   const h = 3600e3, utc = Date.UTC(year, 0, 1);
   return Number.isInteger(closes) && closes > now && closes >= utc - 14 * h && closes <= utc + 12 * h ? closes : null;
 }
+// Names on the wheel: everyone in the group, topped up with Doreen's lot so it is never empty.
+const LOCALS = ['Keith', 'Maureen', 'Gerald', 'Pat', 'Big Sandra', 'The boiler man'];
+export function wheelNames(names) {
+  const seen = new Set(), out = [];
+  for (const n of names) if (n && !seen.has(n.toLowerCase())) { seen.add(n.toLowerCase()); out.push(n); }
+  for (const n of LOCALS) if (out.length < 6 && !seen.has(n.toLowerCase())) out.push(n);
+  return out;
+}
 export const need = size => size === 3 ? 8 : size * size; // 3x3 has a free centre
 export const pool = (players, p) => players.reduce((n, q) => n + (q.id === p.id ? 0 : q.count ?? q.goals.length), 0);
 export const smallestPool = players => players.length < 2 ? 0 : Math.min(...players.map(p => pool(players, p)));
