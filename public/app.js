@@ -1,6 +1,6 @@
-import { shuffle, stat, defaultYear, enough, wheelNames } from './game.js';
+import { closest, ends, options, shuffle, stat, defaultYear, enough, wheelNames } from './game.js';
 import { geraldCard, strut, doreen, head, back, face, ARCANA } from './tarot.js';
-import { STORY, EGGS, BATH, GAMES, pick, HINTS, IDEAS, PRIZES, PRETEND, WHO, READINGS, TIMES, FACTS } from './words.js';
+import { STORY, EGGS, BATH, GAMES, pick, HINTS, IDEAS, PRIZES, PRETEND, WHO, READINGS, TIMES, FACTS, GUESSES } from './words.js';
 import { LOST, CLUTTER, CHARGES, SENTENCES, VISIONS, thing, newHunt, keith, bathroom } from './games.js';
 import { TEAS, SHAPES, brew, paint } from './tea.js';
 import { wheelSvg, wheelFrame, target, ease, SPIN_MS } from './wheel.js';
@@ -121,7 +121,7 @@ const home = () => {
 const tx = (a, t) => `<button type="button" class="txt" data-a="${a}" data-v="">${t}</button>`;
 const ask = (id, top, max, hint, go, extra = '', val = '') => `<form id="${id}" class="ask">${top}<input id="nm" maxlength="${max}" autocomplete="off" placeholder="${e(hint)}" value="${e(val)}"><button>${go}</button>${extra}</form>`;
 const atHome = () => { $('app').innerHTML = home(); $('nm')?.focus(); hide(); };
-const how = () => pop(`<h2>How to play</h2><ol class="how"><li><b>1</b><span>Write ${G?.per || 5} resolutions.</span></li><li><b>2</b><span>${!G || G.closes ? 'At midnight you' : 'You'} get a bingo card. It’s your friends’ resolutions.</span></li><li><b>3</b><span>Done one of yours? Tap it. It’s stamped on your friends’ cards.</span></li><li><b>4</b><span>First to get a full line wins${G && win('bingo') ? `: ${e(win('bingo'))}` : ''}.</span></li></ol>${OK}`);
+const how = () => pop(`<h2>How to play</h2><ol class="how"><li><b>1</b><span>Write ${G?.per || 5} resolutions.</span></li><li><b>2</b><span>${!G || G.closes ? 'At midnight you' : 'You'} get a bingo card. It’s your friends’ resolutions.</span></li><li><b>3</b><span>Done one of yours? Tap it. It’s stamped on your friends’ cards.</span></li><li><b>4</b><span>First to get a full line wins${G && win('bingo') ? `: ${e(win('bingo'))}` : ''}. No line by the end of the year? Closest wins.</span></li></ol>${OK}`);
 
 // ---- Writing, one at a time ----
 let draft = null, sealing = false;
@@ -208,11 +208,14 @@ function luck(me) {
   return told(`<h1>${e(g.name)}: ${e(g.text)}</h1><p>That’s your lucky square.${win('fortune') ? ` First to come true wins: ${e(win('fortune'))}` : ' It’s coming true.'}</p>`, `<div class="tarot flip">${face(lucky)}</div>`, B('seen', 'See my card'));
 }
 const away = s => s.full ? 'Full house!' : s.bingo < Infinity ? 'Bingo!' : `${s.away} more for bingo`;
+const over = () => G.deal && Date.now() + skew >= ends(G), lastBit = () => Object.keys(G.wins).length && Date.now() + skew > ends(G) - 31 * 864e5 && !G.players.some(p => stat(p, G.deal, G.wins).bingo < Infinity);
+const winners = () => { const a = G.players.map(p => stat(p, G.deal, G.wins)).filter(x => x.bingo < Infinity), t = Math.min(...a.map(x => x.bingo)); return a.length ? a.filter(x => x.bingo === t).map(x => x.p) : closest(G); };
+const youOr = p => p.id === meId() ? 'You' : p.name, victor = () => { const w = winners(); return `${names(w.map(youOr))} ${w.length > 1 || w[0]?.id === meId() ? 'win' : 'wins'}!`; };
 const PAPER = ['#ffd6de', '#fff1ad', '#d3efcf', '#d2e5fb', '#f9dcb8', '#e8d9f6'], INK = ['#1f5fd0', '#c21f5b', '#147a55', '#7a2fb0', '#c4510f'];
 function card() {
   const me = meId(); if (me && here().opened !== dealId()) return pack(); if (me && here().luck !== dealId()) return luck(me);
   const D = G.deal, P = [...G.players].sort((a, b) => (b.id === me) - (a.id === me)), p = P.find(x => x.id === who) || P[0], A = goals(), s = stat(p, D, G.wins), ix = G.players.indexOf(p); who = p.id;
-  return screen(`<div class="tabs" role="group" aria-label="Whose card">${P.map(x => `<button data-a="who" data-v="${x.id}" aria-pressed="${x.id === p.id}">${x.id === me ? 'Me' : e(x.name)}</button>`).join('')}</div>${say(`<h1>${p.id === me ? away(s) : `${e(p.name)}: ${away(s)}`}</h1>${p.id !== me || s.full ? '' : early() ? '<p>Stamps start on 1 January.</p>' : '<p>You get a stamp when a friend does one.</p>'}${win('bingo') ? `<button class="wins" data-a="prizes">${CUPPA}<span>${e(win('bingo'))}</span></button>` : ''}`)}`,
+  return screen(`<div class="tabs" role="group" aria-label="Whose card">${P.map(x => `<button data-a="who" data-v="${x.id}" aria-pressed="${x.id === p.id}">${x.id === me ? 'Me' : e(x.name)}</button>`).join('')}</div>${say(`<h1>${over() ? e(victor()) : p.id === me ? away(s) : `${e(p.name)}: ${away(s)}`}</h1>${over() ? `<p>${closest(G).length ? 'Nobody got a line, so closest wins.' : 'First to get bingo.'}</p>` : p.id !== me || s.full ? '' : lastBit() ? '<p>No line by New Year? Closest wins.</p>' : early() ? '<p>Stamps start on 1 January.</p>' : '<p>You get a stamp when a friend does one.</p>'}${win('bingo') ? `<button class="wins" data-a="prizes">${CUPPA}<span>${e(win('bingo'))}</span></button>` : ''}`)}`,
     `<div class="ticket n${D.size}" style="--n:${D.size};--paper:${PAPER[ix % 6]};--dab:${INK[ix % 5]}">${D.cards[p.id].map(x => x === 'free' ? '<div class="sq on free"><span>Free</span></div>' : `<button class="sq${G.wins[x] ? ' on' : ''}${dabs.has(x) ? ' dab' : ''}${D.fortunes[p.id] === x ? ' gold' : ''}" data-a="sq" data-v="${x}"><b>${e(A[x].name)}</b><span>${e(A[x].text)}</span></button>`).join('')}</div>`, win('bingo') ? '' : prizeBar(), 'fit');
 }
 const mine = () => {
@@ -223,7 +226,7 @@ const mine = () => {
 // ---- Things to play ----
 const PLAY = ['play', 'wheel', 'tarot', 'orb', 'tea', 'find', 'trial'];
 const CUP = '<path d="M4 48h46q-6 8-23 8T4 48z" fill="#dba94a" stroke="#2b1210" stroke-width="2.5"/><path d="M8 22h38q0 26-19 26T8 22z" fill="#fffaf0" stroke="#2b1210" stroke-width="2.5"/><path d="M46 27q12-2 10 7-2 8-14 7" fill="none" stroke="#2b1210" stroke-width="4"/><path d="M11 25h32q0 4-2 8H13q-2-4-2-8z" fill="#a4541f"/><path d="M19 16q-5-5 0-11M29 16q-5-5 0-11" fill="none" stroke="#a3202f" stroke-width="3" stroke-linecap="round"/>';
-const play = () => told('<h1>What do you want to know?</h1>', `<div class="tiles">${[['wheel', 'Who’ll win?', `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="142" fill="#dba94a"/>${wheelSvg(Array(8).fill(''), e)}</svg>`], ['orb', 'Will it happen?', thing(LOST[7][1])], ['tarot', 'How’s my year?', back], ['tea', 'What’s coming?', thing(CUP)]].map(([v, t, art]) => `<button data-a="go" data-v="${v}">${art}<b>${t}</b></button>`).join('')}</div>`, B('funfact', 'Tell me a fun fact', 'q'));
+const play = () => told('<h1>What do you want to know?</h1>', `<div class="tiles">${[['wheel', 'Who’ll win?', `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="142" fill="#dba94a"/>${wheelSvg(Array(8).fill(''), e)}</svg>`], ['orb', 'Will it happen?', thing(LOST[7][1])], ['tarot', 'How’s my year?', back], ['tea', 'What’s coming?', thing(CUP)]].map(([v, t, art]) => `<button data-a="go" data-v="${v}">${art}<b>${t}</b></button>`).join('')}</div>`, G.deal ? `<div class="pair">${B('guesses', 'Predictions', 'q')}${B('funfact', 'Fun fact', 'q')}</div>` : B('funfact', 'Tell me a fun fact', 'q'));
 
 let spin = null, angle = 0, said = null;
 const wheel = () => told('<h1 id="ask"></h1>', `<div class="sqr" data-a="spin">${wheelFrame}</div>`, `<button id="spinbtn" data-a="spin">Spin</button>`, 'fit');
@@ -365,9 +368,39 @@ function roundup() {
   pop(`<div class="c"><h2>While you were away</h2><p>${stamps ? `You got ${stamps > 1 ? `${stamps} new stamps` : 'a new stamp'}!` : 'No stamps for you, but look who’s been busy.'}</p><ul class="news">${list.slice(0, room).map(i => `<li class="${mine(i) ? 'on' : ''}"><i></i><span><b>${e(A[i].name)}</b> ${e(A[i].text)}</span></li>`).join('')}</ul>${list.length > room ? `<p>and ${list.length - room} more</p>` : ''}${news}${B('tocard', 'See my card')}</div>`);
   if (stamps || won.length) confetti(won.length ? 40 : 12);
 }
+// ---- Predictions ----
+// Three quick questions once the cards are out. They pop up once by themselves, then live under Ask Doreen.
+const myGuess = () => G.guesses?.[meId()] || {}, toGuess = () => here().mine[meId()] && !over() ? GUESSES.filter(([q]) => !myGuess()[q] && options(G, q).length > 1) : [];
+const choice = (q, v) => { const g = goals()[v]; return q === 'first' ? e(G.players.find(p => p.id === v)?.name || '') : g ? `<small>${e(g.name)}</small>${e(g.text)}` : ''; };
+function askNext() {
+  const T = toGuess(); if (!T.length) return results();
+  const [q, t] = T[0], O = options(G, q);
+  pop(`<div class="c"><small>Prediction ${GUESSES.length - T.length + 1} of ${GUESSES.length}</small><h2>${t}</h2><div class="picks${q === 'first' && O.length > 4 ? ' two' : ''}">${O.map(v => `<button class="q" data-a="guess" data-v="${q}:${v}"><span>${choice(q, v)}</span></button>`).join('')}</div>${B('notnow', 'Not now', 'txt')}</div>`);
+}
+function results() {
+  const V = Object.values(G.guesses || {}), first = winners(), done = G.players.some(p => stat(p, G.deal, G.wins).bingo < Infinity);
+  pop(`<div class="c"><h2>Predictions</h2><ul class="calls">${GUESSES.map(([q, , t]) => {
+    const n = {}; for (const g of V) if (g[q] && choice(q, g[q])) n[g[q]] = (n[g[q]] || 0) + 1;
+    const all = Object.values(n).reduce((x, y) => x + y, 0), top = Math.max(0, ...Object.values(n)), L = Object.keys(n).filter(v => n[v] === top), my = myGuess()[q];
+    const what = !all ? 'No votes yet' : q === 'first' && L.length < 4 ? names(L.map(v => choice(q, v))) : L.length > 1 && !L.includes(my) || L.length > 2 ? 'It’s a tie' : L.length > 1 ? choice(q, my) : choice(q, L[0]);
+    const end = q === 'first' ? done ? `It was ${e(names(first.map(youOr)))}!` : '' : L.length === 1 && G.wins[L[0]] ? 'It’s done!' : '';
+    return `<li><small>${t}</small><b>${what}</b><small>${all ? `${L.length > 1 ? `Tied on ${top}` : `${top} of ${all}`} ${all === 1 || L.length > 1 && top === 1 ? 'vote' : 'votes'}` : ''}${end ? ` · <b>${end}</b>` : ''}</small></li>`;
+  }).join('')}</ul>${OK}</div>`);
+}
+// One thing at a time: the result of the year, or what you missed, or the questions.
+function greet() {
+  if (!G || document.hidden) return; const id = G.deal && dealId();
+  if (opened() && over() && here().ended !== id && !$('dlg').open) {
+    here().ended = id; keep(); caughtUp(); wasAway = false;
+    pop(`<div class="c">${balls}<h1>That’s ${G.year} done!</h1><p class="big">${e(victor())}</p><p>${closest(G).length ? 'Nobody got a line, so closest wins.' : 'First to get bingo.'}</p>${win('bingo') ? `<div class="won">${CUPPA}<b>${e(win('bingo'))}</b></div>` : ''}${OK}</div>`); return confetti(40);
+  }
+  roundup();
+  if (opened() && here().luck === id && !$('dlg').open && here().asked !== id && toGuess().length) { here().asked = id; keep(); askNext(); }
+}
+
 async function comeBack() { // back from another app: get the latest, then say what changed
   try { const r = await fetch('/api/g/' + code); if (r.ok) got(await r.json()); } catch { return; }
-  roundup();
+  greet();
 }
 
 function got(s) {
@@ -456,6 +489,8 @@ const act = {
     found.push(k); store('rb-found', found); $('egg').innerHTML = ''; hide(); msg(`${x[2]} ${found.length} of ${EGGS.length}.`);
     if (found.length === EGGS.length) setTimeout(() => confetti(40) || pop(`<div class="c"><div class="gcard">${geraldCard}</div><h2>You found the lot!</h2><p>Gerald likes you. He doesn’t like anyone. Your stamps are now his gold paw prints.</p>${OK}</div>`), 2500);
   },
+  guesses: askNext, notnow: shut,
+  async guess(v) { const [q, x] = v.split(':'); if (await send('guess', { id: meId(), token: here().mine[meId()], q, v: x })) { askNext(); if (!toGuess().length) confetti(12); } },
   bath(stamped) { // `stamped` is what to say first when you've just done one
     const { n, all, has } = fittings(), next = typeof stamped === 'string' && stamped && BATH[n + 1];
     pop(`<div class="c">${next ? `<h2>Well done!</h2><p>${e(stamped)}</p>` : `<h2>${all ? 'He’s finished it!' : 'Keith’s bathroom'}</h2>`}<div id="room">${bathroom(has, null, next?.[0])}</div><p id="say">${next ? `<b>${all ? 'Keith’s finished his bathroom! Gerald’s moved in.' : `Keith’s bathroom has ${next[1]} now. Tap it!`}</b>` : all ? 'Only took him since 2011. Gerald’s moved in.' : 'Do a resolution and he gets something new.'}</p>${B('shut', 'Close')}</div>`);
@@ -559,5 +594,5 @@ if (!code) {
 }
 else try {
   const r = await fetch('/api/g/' + code), j = await r.json();
-  if (r.ok) { const n = here().name2?.toLowerCase(), p = j.players.find(p => p.name.toLowerCase() === n); if (p && !here().mine[p.id]) here().twin = p.id; got(j); connect(); roundup(); document.addEventListener('visibilitychange', () => { if (document.hidden) wasAway = true; else { connect(); comeBack(); } }); } else { if (r.status === 404) { delete groups[code]; store('rb-groups', groups); } sorry('Check you’ve got the whole link.'); }
+  if (r.ok) { const n = here().name2?.toLowerCase(), p = j.players.find(p => p.name.toLowerCase() === n); if (p && !here().mine[p.id]) here().twin = p.id; got(j); connect(); greet(); document.addEventListener('visibilitychange', () => { if (document.hidden) wasAway = true; else { connect(); comeBack(); } }); } else { if (r.status === 404) { delete groups[code]; store('rb-groups', groups); } sorry('Check you’ve got the whole link.'); }
 } catch (x) { console.error(x); sorry('No signal. Try again in a minute.'); }

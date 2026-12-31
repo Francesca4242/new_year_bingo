@@ -111,3 +111,5 @@ export const FACTS = [
   ['Predicting the future', 'Mother Shipton, a Yorkshire prophetess, was said to have predicted the world would end in 1881. A Victorian bookseller later admitted he’d made that bit up.'],
   ['Predicting the future', 'Nostradamus is famous for predicting the future, but he also published recipes for jam. One was a quince jelly fit for a king.'],
   ['Predicting the future', 'In 2005, 110 people won big on an American lottery at once. It looked like fraud, but many had used the lucky numbers from their fortune cookies.']];
+// Predictions, once the cards are out. [key, question, what the results call it]
+export const GUESSES = [['most', 'Which is most likely to get done?', 'Most likely to get done'], ['least', 'Which is least likely?', 'Least likely to get done'], ['first', 'Who’ll get bingo first?', 'First to get bingo']];

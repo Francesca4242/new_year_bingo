@@ -80,3 +80,22 @@ export function stat(p, d, wins) {
     fort: at(d.fortunes[p.id]), own: p.goals.filter(g => wins[g.id]).length
   };
 }
+
+// The game ends a year after its midnight. With no deadline, that's noon UTC on 1 January, when the year is over nearly everywhere.
+export function ends(s) {
+  if (!s.closes) return Date.UTC(s.year + 1, 0, 1, 12);
+  const d = new Date(s.closes); d.setUTCFullYear(d.getUTCFullYear() + 1); return d.getTime();
+}
+// If nobody got a line, whoever needs the fewest for one wins. If that's a tie, whoever has the most stamps. Still a tie, they share it.
+export function closest(s) {
+  const a = s.players.map(p => stat(p, s.deal, s.wins)); if (!a.length || a.some(x => x.bingo < Infinity)) return [];
+  const near = Math.min(...a.map(x => x.away)), b = a.filter(x => x.away === near), most = Math.max(...b.map(x => x.hit));
+  return b.filter(x => x.hit === most).map(x => x.p);
+}
+// What people can pick from in a prediction. Everyone in the group gets the same four resolutions, from as many people as possible.
+export function options(s, q) {
+  if (q === 'first') return s.players.map(p => p.id);
+  const by = [...s.players].sort((a, b) => a.id < b.id ? -1 : 1).map(p => p.goals.map(g => g.id).sort()), all = [];
+  for (let i = 0; i < 8; i++) for (const l of by) if (l[i]) all.push(l[i]);
+  return q === 'most' ? all.slice(0, 4) : q === 'least' ? (all.length >= 8 ? all.slice(4, 8) : all.slice(-4)) : [];
+}

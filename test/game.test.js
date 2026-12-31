@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deadline, deal, defaultYear, enough, lines, stat } from '../public/game.js';
+import { closest, ends, options, deadline, deal, defaultYear, enough, lines, stat } from '../public/game.js';
 const make = (n, per) => [...Array(n)].map((_, i) => ({ id: 'p' + i, name: 'P' + i, goals: [...Array(per)].map((_, j) => ({ id: `p${i}g${j}`, text: 't' })) }));
 
 test('3 by 3 for two, 4 by 4 for three or four, 5 by 5 for more, with one free square that moves but is never in the middle', () => {
@@ -66,4 +66,23 @@ test('all the words and pictures are there', async () => {
   assert.ok(G.LOST.every(x => x.length === 2) && G.CLUTTER.every(x => x.length === 1) && G.VISIONS.every(v => v[0].startsWith('<') && v[1]) && G.SENTENCES.length === 4);
   assert.ok(T.TEAS.length === 20 && T.TEAS.every(t => /^#[0-9a-f]{6}$/.test(t[1])) && T.SHAPES.length === 20 && T.SHAPES.every(x => /^an? /.test(x[0]) && x[1].startsWith('M') && x[2]));
   for (let k = 0; k < 50; k++) { const h = G.newHunt(shuffle); assert.equal(h.spots.length, 30); for (const w of h.want) assert.equal(h.spots.filter(s => s.l === w).length, 1); }
+});
+test('if nobody gets a line, the closest wins, then the most stamps', () => {
+  const g = i => 'g' + i, card = (id, k) => ['free', ...[...Array(8)].map((_, i) => g(i + k))]; // 3 by 3, free square in the corner
+  const s = { players: make(3, 5), deal: { size: 3, cards: { p0: card('p0', 0), p1: card('p1', 10), p2: card('p2', 20) }, fortunes: {} }, wins: {} };
+  assert.equal(closest(s).length, 3, 'all level at the start');
+  s.wins = { g0: 1 }; assert.deepEqual(closest(s).map(p => p.id), ['p0']); // one more along the top
+  s.wins = { g0: 1, g10: 1 }; assert.equal(closest(s).length, 2); s.wins.g14 = 1; assert.deepEqual(closest(s).map(p => p.id), ['p1']);
+  s.wins.g1 = 1; assert.deepEqual(closest(s), [], 'someone has a line, so no need');
+});
+test('the game ends a year after it started', () => {
+  assert.equal(ends({ year: 2027, closes: Date.UTC(2027, 0, 1) }), Date.UTC(2028, 0, 1)); assert.equal(ends({ year: 2028, closes: Date.UTC(2027, 11, 31, 11) }), Date.UTC(2028, 11, 31, 11));
+  assert.equal(ends({ year: 2027, closes: null }), Date.UTC(2028, 0, 1, 12));
+});
+test('predictions offer everyone the same four, from different people where possible', () => {
+  for (const [n, per] of [[2, 3], [2, 5], [3, 3], [3, 5], [5, 5], [12, 5]]) {
+    const s = { players: make(n, per) }, a = options(s, 'most'), b = options(s, 'least'), who = l => new Set(l.map(x => x.split('g')[0])).size;
+    assert.ok(a.length === 4 && b.length === 4 && new Set(a).size === 4 && who(a) === Math.min(n, 4)); if (n * per >= 8) assert.ok(!a.some(x => b.includes(x)));
+    assert.deepEqual(options({ players: [...s.players].reverse() }, 'most'), a); assert.equal(options(s, 'first').length, n); assert.deepEqual(options(s, 'nope'), []);
+  }
 });

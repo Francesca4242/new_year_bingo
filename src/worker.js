@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { IDEAS } from '../public/words.js';
-import { deal, deadline, defaultYear, enough, shuffle, DECK, FEWEST, wheelNames } from '../public/game.js';
+import { deal, deadline, defaultYear, enough, ends, options, shuffle, DECK, FEWEST, wheelNames } from '../public/game.js';
 
 const SPIN_MS = 5400; // just under how long the page spins for
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -104,8 +104,8 @@ export class Group extends DurableObject {
 
   // What everyone may see. Resolutions stay sealed until the cards are dealt, and tokens never leave.
   view() {
-    const { name, year, closes, per, min = FEWEST, players, wins, seen, prizes, deal } = this.s;
-    return { now: Date.now(), name, year, closes, per, min, wins, seen, prizes, deal, players: players.map(p => ({ id: p.id, name: p.name, count: p.goals.length, goals: deal ? p.goals : [] })) };
+    const { name, year, closes, per, min = FEWEST, players, wins, seen, prizes, deal, guesses = {} } = this.s;
+    return { now: Date.now(), name, year, closes, per, min, wins, seen, prizes, deal, guesses, players: players.map(p => ({ id: p.id, name: p.name, count: p.goals.length, goals: deal ? p.goals : [] })) };
   }
 
   async fetch(req) {
@@ -201,15 +201,22 @@ export class Group extends DurableObject {
         s.deal = deal(s.players); s.seen = {}; return {};
       case 'reopen':
         if (!host) return no;
-        s.deal = null; s.seen = {};
+        s.deal = null; s.seen = {}; s.guesses = {};
         if (s.closes && Date.now() >= s.closes) s.closes = null; // after midnight the host deals by hand
         return {};
       case 'reveal':
         if (!s.deal || !p) return { error: 'No fortune to turn yet.' };
         s.seen[p.id] = true; return {};
+      case 'guess': { // a prediction. One go at each question
+        if (!mine) return { error: 'You can only do that on the phone you joined with.', status: 403 };
+        if (!s.deal || !options(s, b.q).includes(b.v)) return { error: 'You can’t pick that one.' };
+        if (Date.now() >= ends(s)) return { error: 'Bit late for that.' };
+        const g = (s.guesses ??= {})[p.id] ??= {}; g[b.q] ??= b.v; return {};
+      }
       case 'mark': // honour system: the page only offers your own, but this doesn't check
         if (!s.deal || !s.players.some(x => x.goals.some(g => g.id === b.goal))) return { error: 'That resolution isn’t in play.' };
         if (b.done && s.closes && Date.now() < s.closes) return { error: `It’s not even ${s.year} yet. Nice try.` };
+        if (Date.now() >= ends(s)) return { error: `${s.year} is over. No more stamps.` };
         if (b.done) s.wins[b.goal] ??= Date.now(); else delete s.wins[b.goal];
         return {};
       case 'rename': {
