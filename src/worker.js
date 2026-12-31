@@ -13,10 +13,10 @@ export default {
     const { pathname } = new URL(req.url);
     if (pathname === '/api/groups' && req.method === 'POST') {
       const ip = req.headers.get('CF-Connecting-IP') || 'local';
-      if (env.NEW_LIMIT && !(await env.NEW_LIMIT.limit({ key: ip })).success) return fail('Too many new groups. Wait a minute and try again.', 429);
+      if (env.NEW_LIMIT && !(await env.NEW_LIMIT.limit({ key: ip })).success) return fail('Steady on, that’s a lot of groups. Give it a minute.', 429);
       const b = await req.json().catch(() => null), name = text(b?.name, 40), auto = defaultYear();
       const year = Number.isInteger(b?.year) && Math.abs(b.year - auto) <= 2 ? b.year : auto;
-      if (!name) return fail('Give your group a name.');
+      if (!name) return fail('Your group needs a name.');
       const code = rand(12), host = rand(24);
       await env.GROUPS.get(env.GROUPS.idFromName(code)).create(name, host, year);
       return json({ code, host });
@@ -46,7 +46,7 @@ export class Group extends DurableObject {
   }
 
   async fetch(req) {
-    if (!this.s) return fail('This group doesn’t exist. Check the link.', 404);
+    if (!this.s) return fail('There’s no group at this link. Has a bit of it been chopped off?', 404);
     if (new URL(req.url).pathname.endsWith('/ws')) {
       if (req.headers.get('Upgrade') !== 'websocket') return fail('Expected a websocket.', 426);
       const [client, server] = Object.values(new WebSocketPair());
@@ -76,15 +76,15 @@ export class Group extends DurableObject {
     const no = { error: 'Only the host can do that.', status: 403 };
     switch (b.op) {
       case 'mine':
-        return mine ? { readOnly: true, data: { goals: p.goals } } : { error: 'Open this on the phone that sealed them.', status: 403 };
+        return mine ? { readOnly: true, data: { goals: p.goals } } : { error: 'You can only change these on the phone you wrote them on.', status: 403 };
       case 'seal': {
         if (s.deal) return { error: 'The cards are already dealt. Ask the host to deal again.' };
-        if (b.id && !mine) return { error: 'Open this on the phone that sealed them.', status: 403 };
+        if (b.id && !mine) return { error: 'You can only change these on the phone you wrote them on.', status: 403 };
         const name = text(b.name, 24), texts = (Array.isArray(b.goals) ? b.goals : []).slice(0, 8).map(g => text(g, 70)).filter(Boolean);
-        if (!name) return { error: 'Add your name first.' };
-        if (s.players.some(x => x !== p && x.name.toLowerCase() === name.toLowerCase())) return { error: 'That name is taken. Add an initial.' };
-        if (texts.length < s.per) return { error: `${s.per - texts.length} more to write.` };
-        if (!p && s.players.length >= 40) return { error: 'This group is full at 40 people.' };
+        if (!name) return { error: 'You’ve forgotten your name.' };
+        if (s.players.some(x => x !== p && x.name.toLowerCase() === name.toLowerCase())) return { error: 'Someone’s already got that name. Stick an initial on it.' };
+        if (texts.length < s.per) return { error: `You’re ${s.per - texts.length} short. Keep going.` };
+        if (!p && s.players.length >= 40) return { error: 'That’s 40 people. How many friends have you got?' };
         const old = [...(p?.goals || [])]; // unchanged wording keeps its id, and so its stamp
         const goals = texts.map(t => { const i = old.findIndex(o => o.text === t); return i < 0 ? { id: rand(10), text: t } : old.splice(i, 1)[0]; });
         for (const o of old) delete s.wins[o.id];
