@@ -177,8 +177,11 @@ function crowd() {
 let shown = new Set();
 function room() {
   if (!$('crowd')) return;
-  const C = crowd(), max = 4, S = C.length > max ? C.slice(0, max - 1) : C;
-  $('crowd').innerHTML = S.map(c => `<li class="${c.in ? 'in' : 'busy'}${shown.has(c.name + c.in) ? '' : ' new'}"><i>${e([...c.name][0]?.toUpperCase())}</i><span>${e(c.name)}</span><small>${c.in ? 'Done' : `${Math.min(c.n, G.per)} of ${G.per}`}</small></li>`).join('') + (C.length > max ? `<li class="in"><i>+${C.length - S.length}</i><span>more</span><small>&nbsp;</small></li>` : '');
+  const C = crowd(), box = $('crowd'), at = box.scrollTop;
+  box.className = C.length > 4 ? 'many' : ''; // more than fit in a row: smaller, so everyone's on show
+  const S = C.length > 10 ? C.slice(0, 9) : C; // the rest are a tap away
+  box.innerHTML = S.map(c => `<li class="${c.in ? 'in' : 'busy'}${shown.has(c.name + c.in) ? '' : ' new'}"><i>${e([...c.name][0]?.toUpperCase())}</i><span>${e(c.name)}</span><small>${c.in ? 'Done' : `${Math.min(c.n, G.per)} of ${G.per}`}</small></li>`).join('') + (S.length < C.length ? `<li><button data-a="everyone">+${C.length - S.length} more</button></li>` : '');
+  box.scrollTop = at;
   shown = new Set(C.map(c => c.name + c.in)); hide();
 }
 function tick() {
@@ -433,6 +436,7 @@ const act = {
     pop(`<div class="c">${wall(tiles.n, add)}<h2>${done ? 'It’s a heart!' : 'Keith’s bathroom'}</h2><p>${done ? 'He’s been planning it since 2011. I’ve got something in my eye.' : add ? pick(TILES) : can ? tiles.n ? 'He’s got the grout ready.' : 'He could do with a hand. One tile a day?' : 'It’s drying. Come back tomorrow.'}</p>${done ? '' : `<p><b>${tiles.n} of 24</b></p>`}${can ? B('bath', 'Stick a tile on', '', 'add') : ''}${B('shut', 'Close', can ? 'txt' : '')}</div>`);
     if (add && done) confetti(40);
   },
+  everyone() { const C = crowd(); pop(`<h2>${C.length} people</h2><ul class="all10">${C.map(c => `<li><b>${e(c.name)}</b><span>${c.in ? 'Done' : `${Math.min(c.n, G.per)} of ${G.per}`}</span></li>`).join('')}</ul>${OK}`); },
   gerald: () => msg(pick(['Gerald nods at you.', 'Gerald doesn’t do autographs.', 'Purr.', 'Gerald knows what you did.', 'Gerald would like some ham.'])),
   async per(v) { if (await send('per', { per: G.per + +v })) hosting(); },
   people: () => pop(`<h2>Remove someone</h2><div class="menu">${G.players.map(p => B('remove', e(p.name), 'q', p.id)).join('')}${B('shut', 'Close')}</div>`),
