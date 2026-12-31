@@ -28,4 +28,8 @@ The Tarot page is open all year, before and after the deal. Readings are kept on
 
 ## Doreen's services
 
-The wheel, tarot, crystal ball, Help Doreen find things and Keith on trial all live behind the one Ask Doreen tab, and none of them affect the bingo. The jokes and pictures for the last three are in `public/games.js`.
+The wheel, tarot, crystal ball, tea leaves (`public/tea.js`), Help Doreen find things and Keith on trial all live behind the one Ask Doreen tab, and none of them affect the bingo. The jokes and pictures for the last three are in `public/games.js`.
+
+## Not enough people?
+
+Whoever set the group up can let Keith, Maureen and Gerald sit in as players. Handy for pairs, or for trying it out on your own.

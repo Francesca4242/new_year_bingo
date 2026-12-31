@@ -62,3 +62,8 @@ test('the crystal ball always has a picture and an answer', async () => {
   const { VISIONS } = await import('../public/games.js');
   assert.ok(VISIONS.length >= 12 && VISIONS.every(v => v.length === 2 && v[0].startsWith('<') && v[1])); assert.equal(new Set(VISIONS.map(v => v[1])).size, VISIONS.length);
 });
+test('tea and stand-ins are complete', async () => {
+  const { TEAS, SHAPES } = await import('../public/tea.js'), { LODGERS } = await import('../public/doreen.js');
+  assert.ok(TEAS.length >= 20 && TEAS.every(t => t.length === 3 && /^#[0-9a-f]{6}$/.test(t[1]))); assert.ok(SHAPES.length >= 20 && SHAPES.every(x => /^an? /.test(x[0]) && x[1].startsWith('M') && x[2]));
+  for (const L of Object.values(LODGERS)) assert.ok(new Set(L).size === 8 && L.every(t => t.length <= 70));
+});

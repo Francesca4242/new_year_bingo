@@ -1,7 +1,8 @@
 import { shuffle, stat, defaultYear, smallestPool, wheelNames } from './game.js';
 import { hero, doreen, head, back, face, ARCANA } from './tarot.js';
+import { TEAS, SIPS, SHAPES, brew, paint } from './tea.js';
 import { VISIONS, LOST, CLUTTER, CHARGES, SENTENCES, thing, newHunt, keith } from './games.js';
-import { pick, TOPICS, SPOTS, READINGS, VERDICTS, SEALED, UNDO, SHUFFLE, EMPTY, REACT, WON, CALLS, FACTS, WHO, HINTS, ARRIVE, LEFT } from './doreen.js';
+import { LODGERS, pick, TOPICS, SPOTS, READINGS, VERDICTS, SEALED, UNDO, SHUFFLE, EMPTY, REACT, WON, CALLS, FACTS, WHO, HINTS, ARRIVE, LEFT } from './doreen.js';
 import { wheelSvg, wheelFrame, target, ease, SPIN_MS } from './wheel.js';
 window.started = true; // tells boot.js all the files arrived
 try { sessionStorage.removeItem('rb-retry'); } catch { }
@@ -184,17 +185,20 @@ const intro = () => `<section id="intro" data-deal="${!!G.deal}" class="two"><di
   <form id="in"><label for="who">What do they call you?</label><input id="who" maxlength="24" autocomplete="off" placeholder="Your name, or whatever they call you"><div class="row" style="margin-top:14px"><button>Come in, love</button></div></form>
   <h3 id="already-h" style="margin-top:22px"></h3><ul id="already" class="strip"></ul></div></section>${how()}`;
 
+// Keith, Maureen and Gerald will make up the numbers if there aren't enough of you.
+const spare = () => Object.keys(LODGERS).find(n => !G.players.some(p => p.name.toLowerCase() === n.toLowerCase()));
+const sitIn = () => host() && spare() ? `<button class="q" data-a="lodger">Let ${spare()} play too</button>` : '';
 function lobby() {
   const m = smallestPool(G.players), short = m < 8, mine = here().mine, tw = twin(), mineIn = mineIds().length > 0 || !!tw, k = Math.ceil(8 / G.per) + 1, soon = left() > 0 && left() < Infinity, first = G.players.find(p => mine[p.id]) || tw;
-  const state = left() <= 0 ? 'Midnight’s been and gone and there still aren’t enough of you. The cards go out the second there are.' : short ? (G.players.length < k ? `You need at least ${k} people for this and you’ve got ${G.players.length}. Text someone.` : 'Not quite enough to go round. Get one more person in, or write a few more each.') : G.closes ? 'That’s enough people to play. Everyone else has until midnight.' : host() ? 'Wait till everyone’s in. Yes, even the one who’s always late.' : 'I’ll deal when my assistant gives me the nod. Get a drink.';
+  const state = left() <= 0 ? 'Midnight’s been and gone and there still aren’t enough of you. The cards go out the second there are.' : short ? (G.players.length < k ? `You need at least ${k} people for this and you’ve got ${G.players.length}. ${host() ? 'Text someone, or let Keith make up the numbers.' : 'Text someone.'}` : 'Not quite enough to go round. Get one more person in, or write a few more each.') : G.closes ? 'That’s enough people to play. Everyone else has until midnight.' : host() ? 'Wait till everyone’s in. Yes, even the one who’s always late.' : 'I’ll deal when my assistant gives me the nod. Get a drink.';
   return `${mineIn ? `<div class="waiting">${says(mineIn ? `That’s you done. I’ll deal the cards ${soon ? 'at midnight' : 'when everyone’s in'}. You just sit there and look pretty.` : `First job: press the gold button and write your ${G.per} resolutions. I’ll do the rest.`, 'id="natter"')}<div class="lead"><div class="inrow"><div class="env${sealedNow ? ' fresh' : ''}" aria-hidden="true"><svg viewBox="0 0 120 80"><rect x="2" y="2" width="116" height="76" rx="4" fill="#f4e4c1" stroke="#2b1210" stroke-width="3"/><path d="M3 4l57 42L117 4" fill="none" stroke="#2b1210" stroke-width="3"/><g class="wax"><circle cx="60" cy="46" r="17" fill="#a3202f" stroke="#2b1210" stroke-width="3"/><path d="M60 35l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#dba94a"/></g></svg></div><h1>You’re in, ${e(first.name)}</h1></div>${tw ? `<p>There’s already a ${e(tw.name)} sealed on another phone. If that’s you, you’re sorted. If it isn’t, press “Add someone else” further down.</p>` : ''}</div>
-  ${wheelBox()}${timer12()}<ul id="strip" class="strip" aria-label="Who’s here"></ul><p class="sm">${state}</p><div class="row centre lead"><button data-a="invite">Get more people in</button></div></div>` : `<div class="stage">${says(mineIn ? `That’s you done. I’ll deal the cards ${soon ? 'at midnight' : 'when everyone’s in'}. You just sit there and look pretty.` : `First job: press the gold button and write your ${G.per} resolutions. I’ll do the rest.`, 'id="natter"')}<div class="lead"><h1>${e(G.name)}: right then, ${e(G.year)}</h1><p>Write down ${G.per} things you’re going to do. Nobody can see them until the cards are dealt, except me, and I’ve said I won’t look.</p>
+  ${wheelBox()}${timer12()}<ul id="strip" class="strip" aria-label="Who’s here"></ul><p class="sm">${state}</p><div class="row centre lead"><button data-a="invite">Get more people in</button>${short ? sitIn() : ''}</div></div>` : `<div class="stage">${says(mineIn ? `That’s you done. I’ll deal the cards ${soon ? 'at midnight' : 'when everyone’s in'}. You just sit there and look pretty.` : `First job: press the gold button and write your ${G.per} resolutions. I’ll do the rest.`, 'id="natter"')}<div class="lead"><h1>${e(G.name)}: right then, ${e(G.year)}</h1><p>Write down ${G.per} things you’re going to do. Nobody can see them until the cards are dealt, except me, and I’ve said I won’t look.</p>
   ${timer12()}<div class="row" style="margin:16px 0"><button data-a="add">Write my resolutions</button><button class="q" data-a="invite">Invite friends</button></div>
   <p class="sm">${state}</p><ul id="strip" class="strip" aria-label="Who’s here"></ul></div>${wheelBox()}</div>`}
   <section class="pap room invite"><div><h2>Bored of waiting?</h2><p>I do tarot, the crystal ball and the wheel. I could also do with a hand finding my teeth. Knock any time, all year.</p><button data-a="go" data-v="side">Request my services</button></div><div class="tarot" aria-hidden="true">${back}</div></section>
   <div class="two top"><section class="pap"><h2>Sealed so far: ${G.players.length}</h2><ul>${G.players.map(p => `<li class="r"><span><b>${e(p.name)}</b><br><small>${p.count} sealed</small></span><span class="row">${mine[p.id] ? `<button class="q" data-a="edit" data-v="${e(p.id)}">Change mine</button>` : ''}${host() || mine[p.id] ? `<button class="q" data-a="ask-remove" data-v="${e(p.id)}">Remove</button>` : ''}</span></li>`).join('') || `<li class="r"><span>${EMPTY} Be the first.</span></li>`}</ul>
   ${mineIn ? '<p><button class="q" data-a="add">Add someone else on this phone</button></p>' : ''}</section>
-  ${host() ? `<section class="pap"><h2>You’re my assistant</h2><p>You chase people up and choose the prizes. I do the bingo. Everyone else can’t see this bit.</p><div class="row sp" style="margin-top:12px"><b>Resolutions each</b><span class="step"><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></span></div><div class="row" style="margin-top:16px"><button ${soon ? 'class="q"' : ''} data-a="deal" ${short ? 'disabled' : ''}>${soon ? 'Deal early' : 'Shuffle and deal'}</button><button class="q" data-a="hostlink">Copy my host link</button></div><p class="sm">The host link is just for you. Anyone who has it can boss everyone about.</p></section>` : `<section class="pap"><h2>What happens next</h2><p>${mineIn ? `You’ve done your bit. ${soon ? 'Come back at midnight' : 'Come back once the cards are dealt'} and there’ll be a bingo pack here with your name on it.` : 'Write yours, then come back for your bingo pack.'}</p><p>It’s this same link all year, so don’t lose it.</p><p><button class="q" data-a="copylink">Copy the link</button></p></section>`}</div>
+  ${host() ? `<section class="pap"><h2>You’re my assistant</h2><p>You chase people up and choose the prizes. I do the bingo. Everyone else can’t see this bit.</p><div class="row sp" style="margin-top:12px"><b>Resolutions each</b><span class="step"><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></span></div><div class="row" style="margin-top:16px"><button ${soon ? 'class="q"' : ''} data-a="deal" ${short ? 'disabled' : ''}>${soon ? 'Deal early' : 'Shuffle and deal'}</button><button class="q" data-a="hostlink">Copy my host link</button></div>${sitIn() ? `<p class="sm" style="margin-top:18px">Only two of you, or just trying it out? My lot will sit in. You can take them off again before the deal.</p><p>${sitIn()}</p>` : ''}<p class="sm">The host link is just for you. Anyone who has it can boss everyone about.</p></section>` : `<section class="pap"><h2>What happens next</h2><p>${mineIn ? `You’ve done your bit. ${soon ? 'Come back at midnight' : 'Come back once the cards are dealt'} and there’ll be a bingo pack here with your name on it.` : 'Write yours, then come back for your bingo pack.'}</p><p>It’s this same link all year, so don’t lose it.</p><p><button class="q" data-a="copylink">Copy the link</button></p></section>`}</div>
   ${how()}${facts()}${prizes()}`;
 }
 const how = () => explain(G.year, G.per, !!G.closes);
@@ -246,12 +250,42 @@ function tarot() {
   ${all ? `<div class="room">${says(at(TOPICS[t.topic][1], t.w))}</div><div class="row centre"><button data-a="respread">Draw again</button><button class="q" data-a="copytarot">Copy my reading</button><button class="q" data-a="leave">Ask about something else</button></div>` : ''}`;
 }
 // ---- Doreen's services. Silly things behind one tab, so the bingo itself stays simple. ----
-const SIDE = ['side', 'orb', 'tarot', 'wheel', 'find', 'trial'];
+const SIDE = ['side', 'tea', 'orb', 'tarot', 'wheel', 'find', 'trial'];
 const out = () => '<button class="q backto" data-a="go" data-v="side">← What else does Doreen do?</button>';
 const side = () => `<h1>Request Doreen’s services</h1>${says('Open all year, day or night. None of it counts towards the bingo, so you can’t break anything. Pick what you fancy.')}
-  <div class="tiles">${[['wheel', 'Wheel of fortune', 'It points at one of you. Everyone sees it.', `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="142" fill="#dba94a"/>${wheelSvg(['', '', '', '', '', '', '', ''], e)}</svg>`], ['tarot', 'Tarot reading', 'One card or three. Gerald’s in some of them.', back], ['orb', 'Crystal ball', 'Ask it something, then give it a rub.', thing(LOST[7][1])], ['find', 'Help Doreen find things', 'She’s lost five of them. Possibly six.', thing(LOST[4][1])], ['trial', 'Keith on trial', 'You’re the judge. He did it.', keith]].map(([v, t, d, art]) => `<button class="tile" data-a="go" data-v="${v}"><span class="art">${art}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`;
+  <div class="tiles">${[['wheel', 'Wheel of fortune', 'It points at one of you. Everyone sees it.', `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="142" fill="#dba94a"/>${wheelSvg(['', '', '', '', '', '', '', ''], e)}</svg>`], ['tarot', 'Tarot reading', 'One card or three. Gerald’s in some of them.', back], ['orb', 'Crystal ball', 'Ask it something, then give it a rub.', thing(LOST[7][1])], ['tea', 'Tea leaves', `Pick from ${TEAS.length} teas, drink up, see what’s left.`, thing(CUP)], ['find', 'Help Doreen find things', 'She’s lost five of them. Possibly six.', thing(LOST[4][1])], ['trial', 'Keith on trial', 'You’re the judge. He did it.', keith]].map(([v, t, d, art]) => `<button class="tile" data-a="go" data-v="${v}"><span class="art">${art}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`;
 
-let hunt = null, court = null, orb = null;
+let hunt = null, court = null, orb = null, cup = null;
+const CUP = '<path d="M4 48h46q-6 8-23 8T4 48z" fill="#dba94a" stroke="#2b1210" stroke-width="2.5"/><path d="M8 22h38q0 26-19 26T8 22z" fill="#fffaf0" stroke="#2b1210" stroke-width="2.5"/><path d="M46 27q12-2 10 7-2 8-14 7" fill="none" stroke="#2b1210" stroke-width="4"/><path d="M11 25h32q0 4-2 8H13q-2-4-2-8z" fill="#a4541f"/><path d="M19 16q-5-5 0-11M29 16q-5-5 0-11" fill="none" stroke="#a3202f" stroke-width="3" stroke-linecap="round"/>';
+const short1 = s => s.replace(/^an? /, '');
+function tea() {
+  const c = cup, got = (here().cups || []).length;
+  if (!c) return `${out()}<h1>Tea leaves</h1>${says('Kettle’s on. What are you having? Drink it, swirl it, and I’ll read what’s left in the bottom.')}<p class="mid"><button data-a="pour" data-v="${pick([...TEAS.keys()])}">You choose, Doreen</button></p><div class="teas">${TEAS.map(([n, col], i) => `<button class="tea" data-a="pour" data-v="${i}"><i style="background:${col}"></i>${n}</button>`).join('')}</div>${got ? `<p class="mid">Shapes you’ve found so far: <b>${got} of ${SHAPES.length}</b></p>` : ''}`;
+  const S = SHAPES[c.shape], line = { sip: c.sips ? SIPS[c.sips - 1] : TEAS[c.t][2], swirl: SIPS[2], settle: 'Hold on. Something’s coming.', guess: 'There! What does that look like to you?', done: `${c.guess === c.shape ? `Well spotted, it’s ${S[0]}.` : `${short1(SHAPES[c.guess]?.[0] || '')[0]?.toUpperCase()}${short1(SHAPES[c.guess]?.[0] || '').slice(1)}? Clean your glasses. It’s ${S[0]}.`} ${S[2]}` }[c.stage];
+  return `${out()}${says(e(line))}<div class="cup" id="cup" ${c.stage === 'sip' ? 'data-a="sip"' : ''}></div><div class="row centre">${{ sip: `<button data-a="sip">${['Have a sip', 'And another', 'Finish it off'][c.sips]}</button>`, swirl: '<button class="q" data-a="swirl">Swirl it for me</button>', settle: '', guess: c.opts.map(i => `<button data-a="see" data-v="${i}">${SHAPES[i][0][0].toUpperCase() + SHAPES[i][0].slice(1)}</button>`).join(''), done: '<button data-a="recup">Have another cup</button>' }[c.stage]}</div>${c.stage === 'done' ? `<p class="mid">Shapes you’ve found: <b>${got} of ${SHAPES.length}</b>${got === SHAPES.length ? '. That’s all of them! You must be bursting.' : ''}</p>` : `<p class="mid sm">${e(TEAS[c.t][0])}</p>`}`;
+}
+function settle() {
+  const c = cup; if (!c || c.stage !== 'swirl') return;
+  c.stage = 'settle'; draw();
+  const t0 = performance.now(), from = c.spin, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  requestAnimationFrame(function go(t) {
+    if (cup !== c) return;
+    const p = calm ? 1 : Math.min(1, Math.max(0, t - t0) / 2200); c.spin = from + (1 - (1 - p) ** 3) * 5; c.k = Math.max(0, p * 1.5 - .5); paint(c);
+    if (p < 1) return requestAnimationFrame(go);
+    c.stage = 'guess'; c.opts = shuffle([c.shape, ...shuffle([...SHAPES.keys()].filter(i => i !== c.shape)).slice(0, 2)]); draw();
+  });
+}
+// Dragging a finger round the cup swirls it.
+function stir(ev) {
+  const c = cup; if (!c || c.stage !== 'swirl' || !c.c.isConnected || (ev.pointerType === 'mouse' && !ev.buttons)) { if (c) c.last = null; return; }
+  const b = c.c.getBoundingClientRect(), X = ev.clientX - b.left - b.width / 2, Y = ev.clientY - b.top - b.height / 2;
+  if (Math.hypot(X, Y) > b.width * .62) { c.last = null; return; }
+  const a = Math.atan2(Y, X);
+  if (c.last !== null) { let d = a - c.last; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; d = Math.max(-.9, Math.min(.9, d)); c.spin += d; c.turned += Math.abs(d); paint(c); }
+  c.last = a; if (c.turned > 11) settle();
+}
+for (const t of ['pointerdown', 'pointermove']) document.addEventListener(t, stir);
+document.addEventListener('pointerup', () => { if (cup) cup.last = null; });
 // The crystal ball. Mist is a canvas over the picture; rubbing it takes the mist off. It's kept out of the page's HTML so redraws don't put the mist back.
 function newOrb(q) {
   const c = document.createElement('canvas'); c.width = c.height = 300; c.setAttribute('aria-hidden', 'true');
@@ -290,7 +324,7 @@ function trial() {
   const [did, yes, no] = CHARGES[c.q[c.i]];
   return `${out()}<h1>Keith on trial</h1><div class="dock${c.a === null ? '' : c.a ? ' guilty' : ' off'}">${keith}${c.a === null ? '' : `<b>${c.a ? 'Guilty' : 'Let off'}</b>`}</div><p class="mid"><b>Crime ${c.i + 1} of 5</b></p>${says(e(c.a === null ? did : c.a ? yes : no))}<div class="row centre">${c.a === null ? '<button data-a="judge" data-v="1">Guilty</button><button class="q" data-a="judge" data-v="0">Let him off</button>' : `<button data-a="nextcrime">${c.i === 4 ? 'Hear the sentence' : 'What else has he done?'}</button>`}</div>`;
 }
-const V = { orb: ball, side, find, trial, tarot, cards, done, standings, wheel };
+const V = { tea, orb: ball, side, find, trial, tarot, cards, done, standings, wheel };
 function draw() {
   if (draft) return; // never redraw over somebody typing
   if (!myName()) { // new here: meet Doreen first
@@ -303,6 +337,7 @@ function draw() {
   const f = document.activeElement?.dataset, a = f?.a, v = f?.v, sl = document.querySelector('.tabs')?.scrollLeft;
   $('app').innerHTML = G.deal || SIDE.includes(view) ? V[view]() : lobby();
   const t = document.querySelector('.tabs'); if (t && sl) t.scrollLeft = sl;
+  if ($('cup')) { $('cup').append(cup.c); paint(cup); }
   if ($('orb') && !orb.done) $('orb').append(orb.c);
   if (!$('strip')) shown.clear();
   room(); if ($('spin')) paintWheel(); hi();
@@ -342,6 +377,10 @@ const act = {
   copytarot() { const t = here().tarot; copy(`Mystic Doreen’s read my cards.\n${t.c.map((c, i) => `${t.c.length > 1 ? SPOTS[i] + ': ' : ''}${at(READINGS[c], t.l[i])}`).join('\n')}\n${at(TOPICS[t.topic][1], t.w)}`, 'Copied. Show someone.'); },
   async open() { if (tearing) return; tearing = true; document.querySelector('.pack')?.classList.add('tear'); await new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 900)); tearing = false; here().opened = dealId(); who = meId(); keep(); draw(); scrollTo(0, 0); }, react: v => shout({ t: 'react', k: +v }),
   async edit(v) { const r = await send('mine', { id: v, token: here().mine[v] }); if (r) write({ id: v, name: G.players.find(p => p.id === v).name, goals: r.goals.map(g => g.text) }); },
+  async lodger() { const n = spare(); if (n && await send('seal', { name: n, goals: LODGERS[n].slice(0, Math.max(G.per, 3)) })) msg({ Keith: 'Keith’s in. He’s promised to finish the bathroom.', Maureen: 'Maureen’s in. I’ll sit over here.', Gerald: 'Gerald’s in. He walked across the form.' }[n]); },
+  pour(v) { cup = brew(+v, here().cups); draw(); scrollTo(0, 0); }, sip() { if (cup.stage !== 'sip') return; cup.sips++; if (cup.sips === 3) cup.stage = 'swirl'; draw(); }, swirl: () => settle(),
+  see(v) { if (cup.stage !== 'guess') return; cup.guess = +v; cup.stage = 'done'; const L = here().cups ||= []; if (!L.includes(cup.shape)) L.push(cup.shape); keep(); draw(); },
+  recup() { cup = null; draw(); scrollTo(0, 0); },
   wipe() { orb.done = true; draw(); }, reorb() { orb = null; draw(); scrollTo(0, 0); },
   topack() { shut(); view = 'cards'; draw(); scrollTo(0, 0); },
   hunt() { hunt = newHunt(shuffle); hunt.start = Date.now(); hunt.say = 'Right, eyes peeled.'; draw(); scrollTo(0, 0); },
@@ -357,7 +396,7 @@ const act = {
   court() { court = { q: shuffle([...CHARGES.keys()]).slice(0, 5), i: 0, g: 0, a: null }; draw(); scrollTo(0, 0); },
   judge(v) { if (court.a !== null) return; court.a = +v; court.g += +v; court.t = Date.now(); draw(); }, nextcrime() { if (Date.now() - court.t < 500) return; court.i++; court.a = null; draw(); scrollTo(0, 0); },
   copytrial() { const [, t, w] = SENTENCES.filter(x => court.g >= x[0]).pop(); copy(`I put Doreen’s husband Keith on trial. Verdict: ${t}. “${w}”`, 'Copied. He’ll never live it down.'); },
-  go(v) { if (v === 'side') { hunt = null; court = null; orb = null; } view = v; draw(); scrollTo(0, 0); }, who(v) { who = v; draw(); },
+  go(v) { if (v === 'side') { hunt = null; court = null; orb = null; cup = null; } view = v; draw(); scrollTo(0, 0); }, who(v) { who = v; draw(); },
   per: v => send('per', { per: G.per + +v }),
   idea() { const i = [...document.querySelectorAll('.g')], t = i.find(x => !x.value.trim()), o = IDEAS.filter(x => !i.some(y => y.value === x)); if (!t) return msg('They’re all full. Rub one out first.'); t.value = o[Math.floor(Math.random() * o.length)]; t.focus(); },
   async invite() { if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: 'New Year, New Bingo', text: `${G.name} are doing New Year bingo. Get your resolutions in`, url: link }); } catch (x) { if (x.name === 'AbortError') return; } await copy(link); },

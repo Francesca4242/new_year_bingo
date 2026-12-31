@@ -108,3 +108,9 @@ export const FACTS = [
   ['Fortune telling', 'A Magic 8 Ball has 20 answers: ten yes, five no and five that won’t commit.', 'And nobody ever asks it for a refund.'],
   ['Fortune telling', 'The man behind the Magic 8 Ball, Albert Carter, was the son of a clairvoyant from Cincinnati.', 'My lad sells conservatories.'],
   ['Fortune telling', 'Fortune cookies probably started in Japan. Crackers with fortunes were being made near Kyoto in the 1870s.', 'Mine said “you will be hungry again soon”. Spot on.']];
+
+// Stand-ins, for when there aren't enough of you or you just want to try it out.
+export const LODGERS = {
+  Keith: ['Finish the bathroom', 'Label the cable drawer', 'Go to the tip only once a week', 'Ring the caravan man', 'Learn what the hob buttons do', 'Find my other slipper', 'Say sorry to the bus driver', 'Eat a salad where people can see'],
+  Maureen: ['Ring Doreen first', 'Give the casserole dish back', 'Win another hamper', 'Admit the trifle was shop-bought', 'Do the splits at a wedding', 'Get a tattoo of a budgie', 'Return a library book from 1987', 'Stop saying I’m 59'],
+  Gerald: ['Catch the red dot', 'Sit in a new box', 'Knock ten things off the shelf', 'Go outside, then straight back in', 'Eat a whole ham', 'Ignore someone important', 'Sleep on a black coat', 'Win a staring contest'] };
