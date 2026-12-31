@@ -82,7 +82,7 @@ const home = () => {
 const tx = (a, t) => `<button type="button" class="txt" data-a="${a}" data-v="">${t}</button>`;
 const ask = (id, top, max, hint, go, extra = '', val = '') => `<form id="${id}" class="ask">${top}<input id="nm" maxlength="${max}" autocomplete="off" placeholder="${e(hint)}" value="${e(val)}"><button>${go}</button>${extra}</form>`;
 const atHome = () => { $('app').innerHTML = home(); $('nm')?.focus(); };
-const how = () => pop(`<h2>How to play</h2><ol class="how"><li><b>1</b><span>Write ${G?.per || 5} resolutions.</span></li><li><b>2</b><span>${!G || G.closes ? 'At midnight you' : 'You'} get a bingo card. It’s your friends’ resolutions.</span></li><li><b>3</b><span>Done one of yours? Tap it. It’s stamped on your friends’ cards.</span></li><li><b>4</b><span>First to get a line wins${G && win('bingo') ? `: ${e(win('bingo'))}` : ''}.</span></li></ol>${OK}`);
+const how = () => pop(`<h2>How to play</h2><ol class="how"><li><b>1</b><span>Write ${G?.per || 5} resolutions.</span></li><li><b>2</b><span>${!G || G.closes ? 'At midnight you' : 'You'} get a bingo card. It’s your friends’ resolutions.</span></li><li><b>3</b><span>Done one of yours? Tap it. It’s stamped on your friends’ cards.</span></li><li><b>4</b><span>First to get a line of 4 wins${G && win('bingo') ? `: ${e(win('bingo'))}` : ''}.</span></li></ol>${OK}`);
 
 // ---- Writing, one at a time ----
 let draft = null, sealing = false;
@@ -170,8 +170,8 @@ const PAPER = ['#ffd6de', '#fff1ad', '#d3efcf', '#d2e5fb', '#f9dcb8', '#e8d9f6']
 function card() {
   const me = meId(); if (me && here().opened !== dealId()) return pack(); if (me && here().luck !== dealId()) return luck(me);
   const D = G.deal, P = [...G.players].sort((a, b) => (b.id === me) - (a.id === me)), p = P.find(x => x.id === who) || P[0], A = goals(), s = stat(p, D, G.wins), ix = G.players.indexOf(p); who = p.id;
-  return screen(`<div class="tabs" role="group" aria-label="Whose card">${P.map(x => `<button data-a="who" data-v="${x.id}" aria-pressed="${x.id === p.id}">${x.id === me ? 'Me' : e(x.name)}</button>`).join('')}</div>${say(`<h1>${p.id === me ? away(s) : `${e(p.name)}: ${away(s)}`}</h1>${p.id !== me || s.full ? '' : early() ? '<p>Stamps start on 1 January.</p>' : '<p>You get a stamp when a friend does one.</p>'}`)}`,
-    `<div class="ticket n${D.size}" style="--n:${D.size};--paper:${PAPER[ix % 6]};--dab:${INK[ix % 5]}">${D.cards[p.id].map(x => x === 'free' ? '<div class="sq on free"><span>Free</span></div>' : `<button class="sq${G.wins[x] ? ' on' : ''}${dabs.has(x) ? ' dab' : ''}${D.fortunes[p.id] === x ? ' gold' : ''}" data-a="sq" data-v="${x}"><b>${e(A[x].name)}</b><span>${e(A[x].text)}</span></button>`).join('')}</div>`, prizeBar(), 'fit');
+  return screen(`<div class="tabs" role="group" aria-label="Whose card">${P.map(x => `<button data-a="who" data-v="${x.id}" aria-pressed="${x.id === p.id}">${x.id === me ? 'Me' : e(x.name)}</button>`).join('')}</div>${say(`<h1>${p.id === me ? away(s) : `${e(p.name)}: ${away(s)}`}</h1>${p.id !== me || s.full ? '' : early() ? '<p>Stamps start on 1 January.</p>' : '<p>You get a stamp when a friend does one.</p>'}${win('bingo') ? `<button class="wins" data-a="prizes">${CUPPA}<span>${e(win('bingo'))}</span></button>` : ''}`)}`,
+    `<div class="ticket n${D.size}" style="--n:${D.size};--paper:${PAPER[ix % 6]};--dab:${INK[ix % 5]}">${D.cards[p.id].map(x => x === 'free' ? '<div class="sq on free"><span>Free</span></div>' : `<button class="sq${G.wins[x] ? ' on' : ''}${dabs.has(x) ? ' dab' : ''}${D.fortunes[p.id] === x ? ' gold' : ''}" data-a="sq" data-v="${x}"><b>${e(A[x].name)}</b><span>${e(A[x].text)}</span></button>`).join('')}</div>`, win('bingo') ? '' : prizeBar(), 'fit');
 }
 const mine = () => {
   const p = G.players.find(x => x.id === meId());
@@ -362,7 +362,7 @@ const act = {
   prev() { hold(-1); draw(); }, idea() { $('g').value = pick(IDEAS.filter(x => !draft.goals.includes(x))); hold(); hi(); $('g').focus(); },
   async invite() { shut(); if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: 'New Year, New Bingo', text: `Come and play ${G.name}. ${win('bingo') ? `First to get bingo wins: ${win('bingo')}` : 'It’s New Year bingo.'}`, url: link }); } catch (x) { if (x.name === 'AbortError') return; } await copy(link); },
   deal() { if (!soon()) return act.deal2(); pop(`<h2>Deal the cards now?</h2><p>Nobody else can join after this. Leave it and I’ll do it ${atTime()}.</p>${B('deal2', 'Deal now')}${NO}`); },
-  async deal2() { shut(); await send('deal', { size: 3 }); },
+  async deal2() { shut(); await send('deal'); },
   async pretend() { const n = pretend(); if (n && await send('seal', { name: n, goals: PRETEND[n].slice(0, G.per) })) { shut(); msg(`${n} is in!`); } },
   async edit() { const id = meId(), r = await send('mine', { id, token: here().mine[id] }); if (r) { shut(); list = r.goals.map(g => g.text); view = 'edit'; draw(); } },
   begin() { delete here().fresh; keep(); draw(); },

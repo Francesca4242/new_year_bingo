@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { deal, deadline, defaultYear, need, shuffle, smallestPool, DECK, wheelNames } from '../public/game.js';
+import { deal, deadline, defaultYear, NEED, shuffle, smallestPool, DECK, wheelNames } from '../public/game.js';
 
 const SPIN_MS = 5400; // just under how long the page spins for
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -93,7 +93,7 @@ export class Group extends DurableObject {
   // Deals once midnight has passed. If there aren't enough people yet, the next one to seal sets it off.
   midnight() {
     const s = this.s;
-    if (s.closes && !s.deal && Date.now() >= s.closes && smallestPool(s.players) >= need(3)) { s.deal = deal(s.players, 3); s.seen = {}; }
+    if (s.closes && !s.deal && Date.now() >= s.closes && smallestPool(s.players) >= NEED) { s.deal = deal(s.players); s.seen = {}; }
   }
 
   tell() {
@@ -176,9 +176,8 @@ export class Group extends DurableObject {
       case 'deal':
         if (!host) return no;
         if (s.deal) return { error: 'The cards are already dealt.' };
-        if (b.size !== 3 && b.size !== 4) return { error: 'Choose a card size.' };
-        if (smallestPool(s.players) < need(b.size)) return { error: 'There aren’t enough resolutions to fill the cards.' };
-        s.deal = deal(s.players, b.size); s.seen = {}; return {};
+        if (smallestPool(s.players) < NEED) return { error: 'There aren’t enough resolutions to fill the cards.' };
+        s.deal = deal(s.players); s.seen = {}; return {};
       case 'reopen':
         if (!host) return no;
         s.deal = null; s.seen = {};

@@ -14,7 +14,8 @@ export function wheelNames(names) {
   const one = [...out]; while (out.length < 6) out.push(...one);
   return out;
 }
-export const need = size => size === 3 ? 8 : size * size; // 3x3 has a free centre
+export const SIZE = 4; // every card is 4 by 4: one free square and 15 resolutions
+export const NEED = 8; // other people's resolutions a card needs. With fewer than 15, some go on twice
 export const pool = (players, p) => players.reduce((n, q) => n + (q.id === p.id ? 0 : q.count ?? q.goals.length), 0);
 export const smallestPool = players => players.length < 2 ? 0 : Math.min(...players.map(p => pool(players, p)));
 
@@ -32,30 +33,41 @@ export function shuffle(a, rnd = Math.random) {
 }
 
 export const DECK = 22; // tarot cards in the pack
+const LINES = lines(SIZE), OUTSIDE = [...Array(SIZE * SIZE).keys()].filter(i => [i % SIZE, Math.floor(i / SIZE)].some(x => x === 0 || x === SIZE - 1));
+// Lays out a card: the free square anywhere round the outside, and no resolution twice in one line if it can be helped.
+function layout(ids, rnd) {
+  let best, least = Infinity;
+  for (let k = 0; k < 600 && least; k++) {
+    const c = shuffle(ids, rnd); c.splice(OUTSIDE[Math.floor(rnd() * OUTSIDE.length)], 0, 'free');
+    const bad = LINES.filter(l => new Set(l.map(i => c[i])).size < SIZE).length;
+    if (bad < least) { least = bad; best = c; }
+  }
+  return best;
+}
 // Fills each card with other people's goals, evening out how often each goal and each friend appears.
-export function deal(players, size, rnd = Math.random) {
+export function deal(players, rnd = Math.random) {
   const used = {}, cards = {}, fortunes = {}, numbers = {}, arcana = {}, taken = new Set(), deck = shuffle([...Array(DECK).keys()], rnd);
   shuffle(players.flatMap(p => p.goals.map(g => g.id)), rnd).forEach((id, i) => numbers[id] = i + 1);
   shuffle(players, rnd).forEach((p, i) => {
-    const left = shuffle(players.flatMap(q => q.id === p.id ? [] : q.goals.map(g => ({ id: g.id, o: q.id }))), rnd);
-    const from = {}, picked = [];
+    const all = players.flatMap(q => q.id === p.id ? [] : q.goals.map(g => ({ id: g.id, o: q.id })));
+    let left = []; const from = {}, picked = [];
     const score = g => (used[g.id] || 0) + (from[g.o] || 0);
-    while (picked.length < need(size)) {
+    while (picked.length < SIZE * SIZE - 1) {
+      if (!left.length) left = shuffle(all, rnd); // everything is on once: go round again
       left.sort((a, b) => score(a) - score(b));
       const g = left.shift();
       used[g.id] = (used[g.id] || 0) + 1; from[g.o] = (from[g.o] || 0) + 1; picked.push(g.id);
     }
-    const c = shuffle(picked, rnd), f = c.find(x => !taken.has(x)) || c[0];
+    const once = shuffle(picked.filter(x => picked.indexOf(x) === picked.lastIndexOf(x)), rnd), f = once.find(x => !taken.has(x)) || once[0] || picked[0];
     taken.add(f); fortunes[p.id] = f; arcana[p.id] = deck[i % DECK];
-    if (size === 3) c.splice(4, 0, 'free');
-    cards[p.id] = c;
+    cards[p.id] = layout(picked, rnd);
   });
-  return { size, cards, fortunes, numbers, arcana };
+  return { size: SIZE, cards, fortunes, numbers, arcana };
 }
 
 export function stat(p, d, wins) {
   const c = d.cards[p.id] || [], at = x => x === 'free' ? 0 : wins[x] ?? Infinity;
-  const L = lines(d.size).map(l => ({ t: Math.max(...l.map(i => at(c[i]))), miss: l.filter(i => at(c[i]) === Infinity).length }));
+  const L = lines(d.size).map(l => ({ t: Math.max(...l.map(i => at(c[i]))), miss: new Set(l.map(i => c[i]).filter(x => at(x) === Infinity)).size }));
   const real = c.filter(x => x !== 'free');
   return {
     p, bingo: Math.min(...L.map(l => l.t)), away: Math.min(...L.map(l => l.miss)),
