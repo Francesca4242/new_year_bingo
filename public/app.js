@@ -1,6 +1,6 @@
 import { shuffle, stat, defaultYear, smallestPool, wheelNames } from './game.js';
 import { hero, doreen, head, back, face, ARCANA } from './tarot.js';
-import { LOST, CLUTTER, CHARGES, SENTENCES, thing, newHunt, keith } from './games.js';
+import { VISIONS, LOST, CLUTTER, CHARGES, SENTENCES, thing, newHunt, keith } from './games.js';
 import { pick, TOPICS, SPOTS, READINGS, VERDICTS, SEALED, UNDO, SHUFFLE, EMPTY, REACT, WON, CALLS, FACTS, WHO, HINTS, ARRIVE, LEFT } from './doreen.js';
 import { wheelSvg, wheelFrame, target, ease, SPIN_MS } from './wheel.js';
 window.started = true; // tells boot.js all the files arrived
@@ -191,7 +191,7 @@ function lobby() {
   ${wheelBox()}${timer12()}<ul id="strip" class="strip" aria-label="Who’s here"></ul><p class="sm">${state}</p><div class="row centre lead"><button data-a="invite">Get more people in</button></div></div>` : `<div class="stage">${says(mineIn ? `That’s you done. I’ll deal the cards ${soon ? 'at midnight' : 'when everyone’s in'}. You just sit there and look pretty.` : `First job: press the gold button and write your ${G.per} resolutions. I’ll do the rest.`, 'id="natter"')}<div class="lead"><h1>${e(G.name)}: right then, ${e(G.year)}</h1><p>Write down ${G.per} things you’re going to do. Nobody can see them until the cards are dealt, except me, and I’ve said I won’t look.</p>
   ${timer12()}<div class="row" style="margin:16px 0"><button data-a="add">Write my resolutions</button><button class="q" data-a="invite">Invite friends</button></div>
   <p class="sm">${state}</p><ul id="strip" class="strip" aria-label="Who’s here"></ul></div>${wheelBox()}</div>`}
-  <section class="pap room invite"><div><h2>Bored of waiting?</h2><p>Have your tarot read, help me find my teeth or put Keith on trial. It’s all in Side games.</p><button data-a="go" data-v="side">See the side games</button></div><div class="tarot" aria-hidden="true">${back}</div></section>
+  <section class="pap room invite"><div><h2>Bored of waiting?</h2><p>I do tarot, the crystal ball and the wheel. I could also do with a hand finding my teeth. Knock any time, all year.</p><button data-a="go" data-v="side">Request my services</button></div><div class="tarot" aria-hidden="true">${back}</div></section>
   <div class="two top"><section class="pap"><h2>Sealed so far: ${G.players.length}</h2><ul>${G.players.map(p => `<li class="r"><span><b>${e(p.name)}</b><br><small>${p.count} sealed</small></span><span class="row">${mine[p.id] ? `<button class="q" data-a="edit" data-v="${e(p.id)}">Change mine</button>` : ''}${host() || mine[p.id] ? `<button class="q" data-a="ask-remove" data-v="${e(p.id)}">Remove</button>` : ''}</span></li>`).join('') || `<li class="r"><span>${EMPTY} Be the first.</span></li>`}</ul>
   ${mineIn ? '<p><button class="q" data-a="add">Add someone else on this phone</button></p>' : ''}</section>
   ${host() ? `<section class="pap"><h2>You’re my assistant</h2><p>You chase people up and choose the prizes. I do the bingo. Everyone else can’t see this bit.</p><div class="row sp" style="margin-top:12px"><b>Resolutions each</b><span class="step"><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></span></div><div class="row" style="margin-top:16px"><button ${soon ? 'class="q"' : ''} data-a="deal" ${short ? 'disabled' : ''}>${soon ? 'Deal early' : 'Shuffle and deal'}</button><button class="q" data-a="hostlink">Copy my host link</button></div><p class="sm">The host link is just for you. Anyone who has it can boss everyone about.</p></section>` : `<section class="pap"><h2>What happens next</h2><p>${mineIn ? `You’ve done your bit. ${soon ? 'Come back at midnight' : 'Come back once the cards are dealt'} and there’ll be a bingo pack here with your name on it.` : 'Write yours, then come back for your bingo pack.'}</p><p>It’s this same link all year, so don’t lose it.</p><p><button class="q" data-a="copylink">Copy the link</button></p></section>`}</div>
@@ -245,13 +245,36 @@ function tarot() {
   <div class="spread s${t.c.length}">${t.c.map((c, i) => `<div>${t.c.length > 1 ? `<h3>${SPOTS[i]}</h3>` : ''}${t.up.includes(i) ? `<div class="tarot${justTurned === i ? ' flip' : ''}">${face(c)}${justTurned === i ? burst() : ''}</div><p>${at(READINGS[c], t.l[i])}</p>` : `<button class="tarot" data-a="turn" data-v="${i}" aria-label="Turn over card ${i + 1}">${back}</button>`}</div>`).join('')}</div>
   ${all ? `<div class="room">${says(at(TOPICS[t.topic][1], t.w))}</div><div class="row centre"><button data-a="respread">Draw again</button><button class="q" data-a="copytarot">Copy my reading</button><button class="q" data-a="leave">Ask about something else</button></div>` : ''}`;
 }
-// ---- Side games. Four silly things behind one tab, so the bingo itself stays simple. ----
-const SIDE = ['side', 'tarot', 'wheel', 'find', 'trial'];
-const out = () => '<button class="q backto" data-a="go" data-v="side">← All side games</button>';
-const side = () => `<h1>Side games</h1>${says('Just for a laugh, this lot. None of it counts towards the bingo, so you can’t break anything.')}
-  <div class="tiles">${[['find', 'Help Doreen find things', 'She’s lost five of them. Possibly six.', thing(LOST[4][1])], ['trial', 'Keith on trial', 'You’re the judge. He did it.', keith], ['wheel', 'The big wheel', 'It points at one of you. Everyone sees it.', `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="142" fill="#dba94a"/>${wheelSvg(['', '', '', '', '', '', '', ''], e)}</svg>`], ['tarot', 'Tarot reading', 'Any day of the year, as often as you like.', back]].map(([v, t, d, art]) => `<button class="tile" data-a="go" data-v="${v}"><span class="art">${art}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`;
+// ---- Doreen's services. Silly things behind one tab, so the bingo itself stays simple. ----
+const SIDE = ['side', 'orb', 'tarot', 'wheel', 'find', 'trial'];
+const out = () => '<button class="q backto" data-a="go" data-v="side">← What else does Doreen do?</button>';
+const side = () => `<h1>Request Doreen’s services</h1>${says('Open all year, day or night. None of it counts towards the bingo, so you can’t break anything. Pick what you fancy.')}
+  <div class="tiles">${[['wheel', 'Wheel of fortune', 'It points at one of you. Everyone sees it.', `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="142" fill="#dba94a"/>${wheelSvg(['', '', '', '', '', '', '', ''], e)}</svg>`], ['tarot', 'Tarot reading', 'One card or three. Gerald’s in some of them.', back], ['orb', 'Crystal ball', 'Ask it something, then give it a rub.', thing(LOST[7][1])], ['find', 'Help Doreen find things', 'She’s lost five of them. Possibly six.', thing(LOST[4][1])], ['trial', 'Keith on trial', 'You’re the judge. He did it.', keith]].map(([v, t, d, art]) => `<button class="tile" data-a="go" data-v="${v}"><span class="art">${art}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`;
 
-let hunt = null, court = null;
+let hunt = null, court = null, orb = null;
+// The crystal ball. Mist is a canvas over the picture; rubbing it takes the mist off. It's kept out of the page's HTML so redraws don't put the mist back.
+function newOrb(q) {
+  const c = document.createElement('canvas'); c.width = c.height = 300; c.setAttribute('aria-hidden', 'true');
+  const x = c.getContext('2d'); x.fillStyle = '#b9d8d2'; x.fillRect(0, 0, 300, 300);
+  for (let i = 0; i < 70; i++) { x.fillStyle = ['#ffffff40', '#8cc4bd50', '#c9b6dd48'][i % 3]; x.beginPath(); x.arc(Math.random() * 300, Math.random() * 300, 20 + Math.random() * 50, 0, 7); x.fill(); }
+  x.globalCompositeOperation = 'destination-out'; x.lineWidth = 58; x.lineCap = 'round';
+  const pick2 = shuffle([...VISIONS.keys()]).find(i => i !== orb?.v);
+  orb = { q, v: pick2, c, x, seen: new Set(), last: null, done: false };
+}
+function rub(ev) {
+  if (!orb || orb.done || !orb.c.isConnected || (ev.pointerType === 'mouse' && !ev.buttons)) { if (orb) orb.last = null; return; }
+  const b = orb.c.getBoundingClientRect(), p = [(ev.clientX - b.left) / b.width * 300, (ev.clientY - b.top) / b.height * 300];
+  if (p.some(n => n < -20 || n > 320)) { orb.last = null; return; }
+  const from = orb.last || p, { x } = orb; x.beginPath(); x.moveTo(...from); x.lineTo(p[0] + .1, p[1]); x.stroke(); orb.last = p;
+  for (let t = 0; t <= 1; t += .1) { const cx = from[0] + (p[0] - from[0]) * t, cy = from[1] + (p[1] - from[1]) * t; for (let i = 15; i < 300; i += 30) for (let k = 15; k < 300; k += 30) if (Math.hypot(i - cx, k - cy) < 32 && Math.hypot(i - 150, k - 150) < 140) orb.seen.add(i + ',' + k); }
+  if (orb.seen.size > 42) { orb.done = true; draw(); }
+}
+for (const t of ['pointerdown', 'pointermove']) document.addEventListener(t, rub);
+document.addEventListener('pointerup', () => { if (orb) orb.last = null; });
+function ball() {
+  if (!orb) return `${out()}<h1>Crystal ball</h1>${says('Think of a question. Yes or no’s best, it’s not a library. Type it if you like, I won’t tell anyone.')}<section class="pap room"><form id="oq"><label for="oqi">Your question (or leave it blank)</label><input id="oqi" maxlength="90" autocomplete="off" placeholder="Will I actually go to the gym?"><div class="row" style="margin-top:14px"><button>Get the ball out</button></div></form></section>`;
+  return `${out()}<h1>Crystal ball</h1>${says(orb.done ? VISIONS[orb.v][1] : 'It’s all steamed up. Give it a good rub with your finger.')}${orb.q ? `<p class="mid"><b>You asked:</b> ${e(orb.q)}</p>` : ''}<div class="orbit"><div class="orb" id="orb">${thing(VISIONS[orb.v][0])}</div><div class="foot2"></div></div><div class="row centre">${orb.done ? '<button data-a="reorb">Ask something else</button>' : '<button class="q" data-a="wipe">Wipe it for me</button>'}</div>`;
+}
 function find() {
   const h = hunt, last = h && h.got === h.want.length;
   if (!h) return `${out()}<h1>Help Doreen find things</h1>${says('I can’t find a thing in this house. I’ll say what I’m after, you tap it on the shelves. If you get stuck, ask for a hint.')}<div class="row centre"><button data-a="hunt">Go on then, I’ll help</button></div>`;
@@ -267,7 +290,7 @@ function trial() {
   const [did, yes, no] = CHARGES[c.q[c.i]];
   return `${out()}<h1>Keith on trial</h1><div class="dock${c.a === null ? '' : c.a ? ' guilty' : ' off'}">${keith}${c.a === null ? '' : `<b>${c.a ? 'Guilty' : 'Let off'}</b>`}</div><p class="mid"><b>Crime ${c.i + 1} of 5</b></p>${says(e(c.a === null ? did : c.a ? yes : no))}<div class="row centre">${c.a === null ? '<button data-a="judge" data-v="1">Guilty</button><button class="q" data-a="judge" data-v="0">Let him off</button>' : `<button data-a="nextcrime">${c.i === 4 ? 'Hear the sentence' : 'What else has he done?'}</button>`}</div>`;
 }
-const V = { side, find, trial, tarot, cards, done, standings, wheel };
+const V = { orb: ball, side, find, trial, tarot, cards, done, standings, wheel };
 function draw() {
   if (draft) return; // never redraw over somebody typing
   if (!myName()) { // new here: meet Doreen first
@@ -276,10 +299,11 @@ function draw() {
     return room();
   }
   $('nav').hidden = false;
-  $('nav').innerHTML = (G.deal ? [['cards', 'Cards'], ['done', 'Done it'], ['standings', 'Scores'], ['side', 'Side games']] : [['cards', 'Waiting room'], ['side', 'Side games']]).map(([k, t]) => `<button data-a="go" data-v="${k}" ${view === k || k === 'side' && SIDE.includes(view) ? 'aria-current="page"' : ''}>${t}</button>`).join('');
+  $('nav').innerHTML = (G.deal ? [['cards', 'Cards'], ['done', 'Done it'], ['standings', 'Scores'], ['side', 'Ask Doreen']] : [['cards', 'Waiting room'], ['side', 'Ask Doreen']]).map(([k, t]) => `<button data-a="go" data-v="${k}" ${view === k || k === 'side' && SIDE.includes(view) ? 'aria-current="page"' : ''}>${t}</button>`).join('');
   const f = document.activeElement?.dataset, a = f?.a, v = f?.v, sl = document.querySelector('.tabs')?.scrollLeft;
   $('app').innerHTML = G.deal || SIDE.includes(view) ? V[view]() : lobby();
   const t = document.querySelector('.tabs'); if (t && sl) t.scrollLeft = sl;
+  if ($('orb') && !orb.done) $('orb').append(orb.c);
   if (!$('strip')) shown.clear();
   room(); if ($('spin')) paintWheel(); hi();
   if (a) [...document.querySelectorAll('header [data-a],main [data-a]')].find(b => b.dataset.a === a && b.dataset.v === v)?.focus({ preventScroll: true });
@@ -318,6 +342,7 @@ const act = {
   copytarot() { const t = here().tarot; copy(`Mystic Doreen’s read my cards.\n${t.c.map((c, i) => `${t.c.length > 1 ? SPOTS[i] + ': ' : ''}${at(READINGS[c], t.l[i])}`).join('\n')}\n${at(TOPICS[t.topic][1], t.w)}`, 'Copied. Show someone.'); },
   async open() { if (tearing) return; tearing = true; document.querySelector('.pack')?.classList.add('tear'); await new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 900)); tearing = false; here().opened = dealId(); who = meId(); keep(); draw(); scrollTo(0, 0); }, react: v => shout({ t: 'react', k: +v }),
   async edit(v) { const r = await send('mine', { id: v, token: here().mine[v] }); if (r) write({ id: v, name: G.players.find(p => p.id === v).name, goals: r.goals.map(g => g.text) }); },
+  wipe() { orb.done = true; draw(); }, reorb() { orb = null; draw(); scrollTo(0, 0); },
   topack() { shut(); view = 'cards'; draw(); scrollTo(0, 0); },
   hunt() { hunt = newHunt(shuffle); hunt.start = Date.now(); hunt.say = 'Right, eyes peeled.'; draw(); scrollTo(0, 0); },
   grab(v) {
@@ -332,7 +357,7 @@ const act = {
   court() { court = { q: shuffle([...CHARGES.keys()]).slice(0, 5), i: 0, g: 0, a: null }; draw(); scrollTo(0, 0); },
   judge(v) { if (court.a !== null) return; court.a = +v; court.g += +v; court.t = Date.now(); draw(); }, nextcrime() { if (Date.now() - court.t < 500) return; court.i++; court.a = null; draw(); scrollTo(0, 0); },
   copytrial() { const [, t, w] = SENTENCES.filter(x => court.g >= x[0]).pop(); copy(`I put Doreen’s husband Keith on trial. Verdict: ${t}. “${w}”`, 'Copied. He’ll never live it down.'); },
-  go(v) { if (v === 'side') { hunt = null; court = null; } view = v; draw(); scrollTo(0, 0); }, who(v) { who = v; draw(); },
+  go(v) { if (v === 'side') { hunt = null; court = null; orb = null; } view = v; draw(); scrollTo(0, 0); }, who(v) { who = v; draw(); },
   per: v => send('per', { per: G.per + +v }),
   idea() { const i = [...document.querySelectorAll('.g')], t = i.find(x => !x.value.trim()), o = IDEAS.filter(x => !i.some(y => y.value === x)); if (!t) return msg('They’re all full. Rub one out first.'); t.value = o[Math.floor(Math.random() * o.length)]; t.focus(); },
   async invite() { if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: 'New Year, New Bingo', text: `${G.name} are doing New Year bingo. Get your resolutions in`, url: link }); } catch (x) { if (x.name === 'AbortError') return; } await copy(link); },
@@ -362,6 +387,7 @@ document.addEventListener('submit', async ev => {
   try {
     if (id === 'new') { const r = await post('/api/groups', { name: $('gn').value, year: +$('gy').value, closes: +new Date(+$('gy').value, 0, 1) }); if (r) { groups[r.code] = { name: $('gn').value.trim(), host: r.host, mine: {} }; store('rb-groups', groups); location.href = '/g/' + r.code; } }
     if (id === 'pf' && await send('prize', { key: ev.target.dataset.k, text: $('pz').value })) shut();
+    if (id === 'oq') { newOrb($('oqi').value.trim()); document.activeElement?.blur(); draw(); scrollTo(0, 0); }
     if (id === 'in') { const n = $('who').value.trim().replace(/\s+/g, ' '); if (!n) { $('who').focus(); return msg('I need something to call you, love.'); } here().name2 = n; keep(); draw(); scrollTo(0, 0); }
     if (id === 'f') { pull(); const d = draft, r = await send('seal', { ...d, token: here().mine[d.id] }); if (r) { here().mine[r.id] = r.token; keep(); if (!here().name2) here().name2 = d.name.trim(); keep(); draft = null; sealedNow = true; draw(); sealedNow = false; scrollTo(0, 0); msg(`${sealing || pick(SEALED)}, ${d.name.trim()}.`); } }
   } finally { if (b) b.disabled = false; }

@@ -26,6 +26,6 @@ Every push to `main` is tested and deployed by GitHub Actions, once the reposito
 
 The Tarot page is open all year, before and after the deal. Readings are kept on the reader's own phone. All 22 cards are drawn in `public/tarot.js`; only add new ones to the end of the list, because dealt cards remember their position.
 
-## Side games
+## Doreen's services
 
-The big wheel, tarot, Help Doreen find things and Keith on trial all live behind the one Side games tab, and none of them affect the bingo. The jokes and pictures for the last two are in `public/games.js`.
+The wheel, tarot, crystal ball, Help Doreen find things and Keith on trial all live behind the one Ask Doreen tab, and none of them affect the bingo. The jokes and pictures for the last three are in `public/games.js`.

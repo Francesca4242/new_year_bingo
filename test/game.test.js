@@ -58,3 +58,7 @@ test('side games: everything asked for is on the shelves', async () => {
   assert.ok([...LOST, ...CHARGES].every(x => x.length === 3 && x.every(Boolean)) && CLUTTER.every(x => x.length === 2));
   for (let g = 0; g <= 5; g++) assert.ok(SENTENCES.some(x => g >= x[0]));
 });
+test('the crystal ball always has a picture and an answer', async () => {
+  const { VISIONS } = await import('../public/games.js');
+  assert.ok(VISIONS.length >= 12 && VISIONS.every(v => v.length === 2 && v[0].startsWith('<') && v[1])); assert.equal(new Set(VISIONS.map(v => v[1])).size, VISIONS.length);
+});

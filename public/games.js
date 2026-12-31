@@ -51,3 +51,20 @@ export const SENTENCES = [
   [2, 'Let off with a warning', 'He’s doing the washing up tonight and he’s doing it properly, with the hot tap.'],
   [4, 'Sent to the shed', 'Till Easter. He’s got a flask and he’s allowed the radio.'],
   [5, 'Banished to Maureen’s', 'Every single one! Pack his slippers. Well, slipper.']];
+
+// What turns up in the crystal ball: [picture, Doreen's answer]. Each has to work with or without a question.
+export const VISIONS = [
+  [LOST[4][1], 'It’s Gerald. It’s always Gerald, he sits behind it. I’m calling that a no.'],
+  [CLUTTER[3][0], 'A teapot! That’s a yes. Milk, one sugar, since you’re asking.'],
+  [LOST[0][1], 'Teeth. Something’s going to come out that you wish hadn’t. So yes, but quietly.'],
+  [CLUTTER[7][0], 'One sock. You’ve got half of what you need. Try behind the radiator.'],
+  [LOST[5][1], 'A lottery ticket. Big yes. Small print, but a big yes.'],
+  [CLUTTER[6][0], 'Oh, it’s Maureen. Whatever it is, don’t. Give me a minute.'],
+  [LOST[3][1], 'A sausage roll. Do it, but eat something first.'],
+  [CLUTTER[2][0], 'A plant. It’ll come good if you leave it alone, which you won’t.'],
+  [LOST[2][1], 'Keys! You’re off somewhere. Check your pocket. The other pocket.'],
+  [CLUTTER[5][0], 'Two fat ladies. That’s last night’s bingo, it’s still got the channel on. Ask again.'],
+  [LOST[6][1], 'A slipper. The answer’s no, and you’ll be much happier at home.'],
+  [CLUTTER[1][0], 'A candle. It’s a yes for now. Keep an eye on it.'],
+  [LOST[1][1], 'The remote. You’re more in charge of this than you think. Unless Keith’s got it.'],
+  [CLUTTER[4][0], 'Books. You already know the answer, you just don’t like it.']];
