@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { IDEAS } from '../public/words.js';
-import { deal, deadline, defaultYear, NEED, shuffle, smallestPool, DECK, wheelNames } from '../public/game.js';
+import { deal, deadline, defaultYear, enough, shuffle, DECK, FEWEST, wheelNames } from '../public/game.js';
 
 const SPIN_MS = 5400; // just under how long the page spins for
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -94,7 +94,7 @@ export class Group extends DurableObject {
   // Deals once midnight has passed. If there aren't enough people yet, the next one to seal sets it off.
   midnight() {
     const s = this.s;
-    if (s.closes && !s.deal && Date.now() >= s.closes && smallestPool(s.players) >= NEED) { s.deal = deal(s.players); s.seen = {}; }
+    if (s.closes && !s.deal && Date.now() >= s.closes && enough(s)) { s.deal = deal(s.players); s.seen = {}; }
   }
 
   tell() {
@@ -104,8 +104,8 @@ export class Group extends DurableObject {
 
   // What everyone may see. Resolutions stay sealed until the cards are dealt, and tokens never leave.
   view() {
-    const { name, year, closes, per, players, wins, seen, prizes, deal } = this.s;
-    return { now: Date.now(), name, year, closes, per, wins, seen, prizes, deal, players: players.map(p => ({ id: p.id, name: p.name, count: p.goals.length, goals: deal ? p.goals : [] })) };
+    const { name, year, closes, per, min = FEWEST, players, wins, seen, prizes, deal } = this.s;
+    return { now: Date.now(), name, year, closes, per, min, wins, seen, prizes, deal, players: players.map(p => ({ id: p.id, name: p.name, count: p.goals.length, goals: deal ? p.goals : [] })) };
   }
 
   async fetch(req) {
@@ -190,10 +190,14 @@ export class Group extends DurableObject {
         if (!host) return no;
         if (s.deal || !Number.isInteger(b.per) || b.per < 3 || b.per > 8) return { error: 'Choose between 3 and 8.' };
         s.per = b.per; return {};
+      case 'min': // fewest people. Past midnight, lowering it can set off the deal
+        if (!host) return no;
+        if (s.deal || !Number.isInteger(b.min) || b.min < 2 || b.min > 10) return { error: 'Choose between 2 and 10.' };
+        s.min = b.min; this.midnight(); return {};
       case 'deal':
         if (!host) return no;
         if (s.deal) return { error: 'The cards are already dealt.' };
-        if (smallestPool(s.players) < NEED) return { error: 'There aren’t enough resolutions to fill the cards.' };
+        if (!enough(s)) return { error: 'There aren’t enough people yet.' };
         s.deal = deal(s.players); s.seen = {}; return {};
       case 'reopen':
         if (!host) return no;

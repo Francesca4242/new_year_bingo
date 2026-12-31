@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deadline, deal, defaultYear, lines, NEED, smallestPool, stat } from '../public/game.js';
+import { deadline, deal, defaultYear, enough, lines, stat } from '../public/game.js';
 const make = (n, per) => [...Array(n)].map((_, i) => ({ id: 'p' + i, name: 'P' + i, goals: [...Array(per)].map((_, j) => ({ id: `p${i}g${j}`, text: 't' })) }));
 
 test('cards are 4 by 4, with one free square that moves about but is never in the middle', () => {
   const spots = new Set();
   for (const [n, per] of [[3, 4], [3, 5], [2, 8], [4, 5], [5, 5], [40, 8]]) for (let k = 0; k < 20; k++) {
     const P = make(n, per), d = deal(P), others = (n - 1) * per;
-    assert.ok(smallestPool(P) >= NEED);
     for (const p of P) {
       const c = d.cards[p.id], real = c.filter(x => x !== 'free'), count = id => real.filter(x => x === id).length;
       assert.equal(c.length, 16); assert.equal(real.length, 15);
@@ -19,6 +18,14 @@ test('cards are 4 by 4, with one free square that moves about but is never in th
     }
   }
   assert.equal(spots.size, 12);
+});
+test('two people can play if the host says so', () => {
+  assert.ok(!enough({ players: make(2, 5) })); assert.ok(enough({ players: make(2, 5), min: 2 })); assert.ok(enough({ players: make(3, 3) })); assert.ok(!enough({ players: make(3, 5), min: 4 }));
+  for (const per of [3, 4, 5, 8]) for (let k = 0; k < 20; k++) {
+    const P = make(2, per), d = deal(P), c = d.cards.p0, real = c.filter(x => x !== 'free');
+    assert.equal(c.length, 16); assert.equal(new Set(real).size, per); assert.ok(real.every(x => x.startsWith('p1')));
+    if (per > 3) assert.ok(stat(P[0], d, {}).away >= 2, 'never one resolution from a line'); assert.ok(d.fortunes.p0);
+  }
 });
 test('a line is bingo, dated by its last stamp', () => {
   const P = make(4, 6), d = deal(P), c = d.cards.p0, free = c.indexOf('free');

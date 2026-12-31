@@ -1,6 +1,6 @@
-import { shuffle, stat, defaultYear, smallestPool, wheelNames } from './game.js';
+import { shuffle, stat, defaultYear, enough, wheelNames } from './game.js';
 import { doreen, head, back, face, ARCANA } from './tarot.js';
-import { STORY, GAMES, pick, HINTS, IDEAS, PRIZES, PRETEND, WHO, READINGS, TIMES, FACTS } from './words.js';
+import { STORY, EGGS, GAMES, pick, HINTS, IDEAS, PRIZES, PRETEND, WHO, READINGS, TIMES, FACTS } from './words.js';
 import { LOST, CLUTTER, CHARGES, SENTENCES, VISIONS, thing, newHunt, keith } from './games.js';
 import { TEAS, SHAPES, brew, paint } from './tea.js';
 import { wheelSvg, wheelFrame, target, ease, SPIN_MS } from './wheel.js';
@@ -72,6 +72,26 @@ const win = k => G.prizes[k] || '';
 const prizeBar = () => win('bingo') ? `<button type="button" class="prize" data-a="prizes">${CUPPA}<span><small>First to get bingo wins</small><b>${e(win('bingo'))}</b></span></button>` : host() ? `<button type="button" class="prize" data-a="prize" data-v="bingo">${CUPPA}<span><b>Choose the prize</b></span></button>` : '';
 const balls = '<div class="balls" aria-hidden="true"><b>B</b><b>I</b><b>N</b><b>G</b><b>O</b></div>';
 
+// ---- Things Doreen has lost ----
+// Small, faint, and only ever in an empty bit of curtain: if there's no room, it isn't there.
+const found = load('rb-found', []), nook = Math.random();
+function hide() {
+  const box = $('egg'), k = code ? G && !naming() && !draft && !(G.deal && $('app').querySelector('.pack,.three')) ? view || 'wait' : '' : !setup && allGames().length ? 'home' : '', x = EGGS.find(x => x[0] === k);
+  box.innerHTML = ''; $('gerald').hidden = found.length < EGGS.length;
+  if (!x || found.includes(k)) return;
+  const m = $('app').getBoundingClientRect(), nth = (nook * 7 + EGGS.indexOf(x) * .37) % 1;
+  const empty = (l, t, n) => [0, .5, 1].every(a => [0, .5, 1].every(b => document.elementFromPoint(l + a * n, t + b * n)?.matches('#app,.top,.mid,.foot,.tiles,.pair,.ticks,#crowd,.tabs')));
+  let at; // a big enough gap, or a smaller one, or failing that up on the lights
+  for (const n of [34, 24]) {
+    const free = []; for (let t = m.top + 2; t < m.bottom - n; t += 8) for (let l = m.left + 2; l < m.right - n - 2; l += 11) if (empty(l, t, n)) free.push([l, t, n]);
+    if (free.length) { at = free[Math.floor(nth * free.length)]; break; }
+  }
+  const [l, t, n] = at || [m.left + m.width * (.2 + nth * .4), $('lights').getBoundingClientRect().bottom - 24, 24];
+  box.innerHTML = `<button data-a="egg" data-v="${k}" aria-label="Something Doreen lost" style="left:${l}px;top:${t}px;width:${n}px;height:${n}px">${thing(LOST[x[1]][1])}</button>`;
+  box.querySelector('svg').style.rotate = `${Math.round(nook * 60 - 30)}deg`;
+}
+let resized; addEventListener('resize', () => { $('egg').innerHTML = ''; clearTimeout(resized); resized = setTimeout(hide, 400); });
+
 // ---- Before a game ----
 let setup = null; // starting a game: its name, the prize, then you
 const STEPS = [['name', 'What’s your bingo called?', 'Your friends will see this.', 40], ['prize', 'What does the winner get?', 'First to get bingo wins it.', 120], ['me', 'And what’s your name?', '', 24]];
@@ -88,7 +108,7 @@ const home = () => {
 };
 const tx = (a, t) => `<button type="button" class="txt" data-a="${a}" data-v="">${t}</button>`;
 const ask = (id, top, max, hint, go, extra = '', val = '') => `<form id="${id}" class="ask">${top}<input id="nm" maxlength="${max}" autocomplete="off" placeholder="${e(hint)}" value="${e(val)}"><button>${go}</button>${extra}</form>`;
-const atHome = () => { $('app').innerHTML = home(); $('nm')?.focus(); };
+const atHome = () => { $('app').innerHTML = home(); $('nm')?.focus(); hide(); };
 const how = () => pop(`<h2>How to play</h2><ol class="how"><li><b>1</b><span>Write ${G?.per || 5} resolutions.</span></li><li><b>2</b><span>${!G || G.closes ? 'At midnight you' : 'You'} get a bingo card. It’s your friends’ resolutions.</span></li><li><b>3</b><span>Done one of yours? Tap it. It’s stamped on your friends’ cards.</span></li><li><b>4</b><span>First to get a line of 4 wins${G && win('bingo') ? `: ${e(win('bingo'))}` : ''}.</span></li></ol>${OK}`);
 
 // ---- Writing, one at a time ----
@@ -130,11 +150,11 @@ const dayPct = () => 100 - left() / 864000;
 const atTime = () => { const d = new Date(G.closes); return d.getHours() || d.getMinutes() ? `at ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'at midnight'; };
 const pretend = () => Object.keys(PRETEND).find(n => !G.players.some(p => p.name === n));
 function wait() {
-  const k = Math.ceil(8 / G.per) + 1, n = G.players.length, short = smallestPool(G.players) < 8, need = Math.max(1, k - n);
+  const n = G.players.length, short = !enough(G), need = G.min - n;
   const mid = short ? ring(n / (n + need) * 100, `<b>${n} of ${n + need}</b><small>players</small>`, 'busy') : soon() ? ring(dayPct(), `<b id="clock" role="timer">${clock()}</b><small>to go</small>`, 'busy') : ring(100, `<b>Ready</b><small>${n} players</small>`, 'busy');
   return told(`<h1>You’re in!</h1><p>${short ? `I need ${need} more ${need > 1 ? 'people' : 'person'}.` : soon() ? `I’ll deal the cards ${atTime()}.` : host() ? 'Everyone here?' : 'I’ll deal when your host says so.'}</p>`,
     prizeBar() + mid + '<ul id="crowd" aria-label="Who’s here"></ul>',
-    `${!short && !soon() && host() ? B('deal', 'Deal the cards') + B('invite', 'Invite friends', 'q') : B('invite', 'Invite friends')}<div class="pair">${here().mine[meId()] ? B('edit', 'Edit my list', 'q') : ''}${B('go', 'Ask Doreen', 'q', 'play')}</div>${short && host() && pretend() ? B('pretend', 'Just testing? Add a pretend pal', 'txt') : ''}`, 'col');
+    `${!short && !soon() && host() ? B('deal', 'Deal the cards') + B('invite', 'Invite friends', 'q') : B('invite', 'Invite friends')}<div class="pair">${here().mine[meId()] ? B('edit', 'Edit my list', 'q') : ''}${B('go', 'Ask Doreen', 'q', 'play')}</div>${short && host() ? `<div class="pair">${n === 2 ? B('two', 'Play with just 2', 'txt') : ''}${pretend() ? B('pretend', n === 2 ? 'Add a pretend pal' : 'Just testing? Add a pretend pal', 'txt') : ''}</div>` : ''}`, 'col');
 }
 // Everyone who has finished, plus anyone with the page open who hasn't.
 function crowd() {
@@ -303,7 +323,7 @@ function draw() {
   if (sl) { const t = document.querySelector('.tabs'); if (t) t.scrollLeft = sl; }
   if (G.deal) $('last').hidden = true;
   if (!$('crowd')) shown.clear();
-  room(); paintWheel(); hi();
+  room(); paintWheel(); hi(); hide();
   if ($('orb') && !orb.done) $('orb').append(orb.c);
   if ($('cup')) { $('cup').append(cup.c); paint(cup); }
   if (a && !key) [...document.querySelectorAll('[data-a]')].find(b => b.dataset.a === a && b.dataset.v === v)?.focus({ preventScroll: true });
@@ -328,7 +348,7 @@ function confetti(n) { if (!calm()) for (let i = 0; i < n; i++) { const c = docu
 
 // ---- The menu: everything you hardly ever need ----
 const menu = () => pop(`<div class="menu">${allGames().length > 1 ? B('games', 'Switch game', 'q') : B('home', 'Main screen', 'q')}${B('invite', 'Invite friends', 'q')}${B('prizes', 'Prizes', 'q')}${!G.deal && here().mine[meId()] ? B('edit', 'Edit my list', 'q') : ''}${B('how', 'How to play', 'q')}${isApp() ? '' : B('getapp', 'Get the app', 'q')}${host() ? B('hosting', 'Host settings', 'q') : ''}${B('shut', 'Close')}</div>`);
-const hosting = () => pop(`<h2>Host settings</h2><div class="menu">${B('rename', 'Change the name', 'q')}${G.deal ? B('again', 'Deal again', 'q') : `<div class="step"><span>Resolutions each</span><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></div>${pretend() ? B('pretend', 'Add a pretend friend', 'q') : ''}${G.players.length ? B('people', 'Remove someone', 'q') : ''}${smallestPool(G.players) < 8 ? '' : B('deal', soon() ? 'Deal the cards now' : 'Deal the cards', 'q')}`}${B('hostlink', 'Use another phone', 'q')}${B('del', 'Delete this game', 'q')}${B('shut', 'Close')}</div>`);
+const hosting = () => pop(`<h2>Host settings</h2><div class="menu">${B('rename', 'Change the name', 'q')}${G.deal ? B('again', 'Deal again', 'q') : `<div class="step"><span>Resolutions each</span><button data-a="per" data-v="-1" aria-label="Fewer" ${G.per <= 3 ? 'disabled' : ''}>−</button><b>${G.per}</b><button data-a="per" data-v="1" aria-label="More" ${G.per >= 8 ? 'disabled' : ''}>+</button></div><div class="step"><span>Fewest people</span><button data-a="min" data-v="-1" aria-label="Fewer" ${G.min <= 2 ? 'disabled' : ''}>−</button><b>${G.min}</b><button data-a="min" data-v="1" aria-label="More" ${G.min >= 10 ? 'disabled' : ''}>+</button></div>${pretend() ? B('pretend', 'Add a pretend friend', 'q') : ''}${G.players.length ? B('people', 'Remove someone', 'q') : ''}${!enough(G) ? '' : B('deal', soon() ? 'Deal the cards now' : 'Deal the cards', 'q')}`}${B('hostlink', 'Use another phone', 'q')}${B('del', 'Delete this game', 'q')}${B('shut', 'Close')}</div>`);
 const prizes = () => pop(`<h2>Prizes</h2><div class="menu">${Object.entries(PRIZES).map(([k, [t]]) => `<${host() ? `button data-a="prize" data-v="${k}"` : 'div'} class="pz"><small>${t}</small><b>${e(G.prizes[k] || (host() ? 'Tap to choose' : 'Nothing yet'))}</b></${host() ? 'button' : 'div'}>`).join('')}${B('shut', 'Close')}</div>`);
 
 let lastHi = '', seen = new Set();
@@ -350,7 +370,7 @@ const act = {
     if (iPhone && Object.keys(groups).length) { history.replaceState(history.state, '', location.pathname + '#app=' + packed()); $('dlg').addEventListener('close', () => history.replaceState(history.state, '', location.pathname), { once: true }); }
   },
   // Her life story, a pop-up at a time. The last one leads to the hidden game.
-  story(v) { const i = +v || 0, [t, w, art] = STORY[i], last = i === STORY.length - 1; pop(`<div class="c"><div class="pic">${{ head, cat: thing(LOST[4][1]), ball: thing(LOST[7][1]), keys: thing(LOST[2][1]), keith }[art]}</div><h2>${t}</h2><p>${w}</p>${art === 'keys' && G && myName() && !draft ? B('hunting', 'Help me look', 'q') : ''}${last ? G && myName() && !draft ? B('trial', 'Put him on trial') : '' : B('story', 'Go on…', '', i + 1)}${B('shut', 'Close', 'txt')}</div>`); },
+  story(v) { const i = +v || 0, [t, w, art] = STORY[i], last = i === STORY.length - 1; pop(`<div class="c"><div class="pic">${{ head, cat: thing(LOST[4][1]), ball: thing(LOST[7][1]), keys: thing(LOST[2][1]), keith }[art]}</div><h2>${t}</h2><p>${w}</p>${art === 'keys' && found.length ? `<p><b>You’ve found ${found.length} of ${EGGS.length} so far.</b></p>` : ''}${art === 'keys' && G && myName() && !draft ? B('hunting', 'Help me look', 'q') : ''}${last ? G && myName() && !draft ? B('trial', 'Put him on trial') : '' : B('story', 'Go on…', '', i + 1)}${B('shut', 'Close', 'txt')}</div>`); },
   trial() { shut(); court = null; from = 'play'; view = 'trial'; draw(); },
   funfact() { pop(`<div class="c"><div class="pic">${head}</div><h2>Did you know?</h2><p class="ff">${FACTS[deck[0]][1]}</p>${B('shut', 'Ooh')}${B('funfact', 'Another one', 'txt')}</div>`); deck.push(deck.shift()); },
   shut, how, menu, prizes, hosting,
@@ -386,6 +406,14 @@ const act = {
   async edit() { const id = meId(), r = await send('mine', { id, token: here().mine[id] }); if (r) { shut(); list = r.goals.map(g => g.text); view = 'edit'; draw(); } },
   begin() { delete here().fresh; keep(); draw(); },
   change: i => pop(`<form id="ef" data-i="${i}"><h2><label for="ei">In ${e(G.year)} I will…</label></h2><input id="ei" maxlength="70" autocomplete="off" placeholder="${HINTS[i]}" value="${e(list[i])}"><button>Save</button><button type="button" class="txt" data-a="shut">Cancel</button></form>`),
+  async min(v) { if (await send('min', { min: G.min + +v })) G.deal ? shut() : hosting(); },
+  two: () => pop(`<h2>Play with just 2?</h2><p>Your resolutions will each go on the card a few times.${soon() ? ` Friends can still join until ${atTime().replace('at ', '')}.` : ' The cards come out straight away.'}</p>${B('two2', 'Yes, just us')}${NO}`), async two2() { shut(); await send('min', { min: 2 }); },
+  egg(k) {
+    const x = EGGS.find(x => x[0] === k); if (!x || found.includes(k)) return;
+    found.push(k); store('rb-found', found); hide(); msg(`${x[2]} ${found.length} of ${EGGS.length}.`);
+    if (found.length === EGGS.length) setTimeout(() => pop(`<div class="c"><div class="pic">${thing(LOST[4][1])}</div><h2>You found the lot!</h2><p>Gerald’s impressed. He’ll be sitting on the lights from now on.</p>${OK}</div>`), 2500);
+  },
+  gerald: () => msg(pick(['Miaow.', 'Gerald ignores you.', 'Purr.', 'Gerald knows what you did.', 'Gerald would like some ham.'])),
   async per(v) { if (await send('per', { per: G.per + +v })) hosting(); },
   people: () => pop(`<h2>Remove someone</h2><div class="menu">${G.players.map(p => B('remove', e(p.name), 'q', p.id)).join('')}${B('shut', 'Close')}</div>`),
   remove: v => pop(`<h2>Remove ${e(G.players.find(p => p.id === v)?.name)}?</h2>${B('remove2', 'Remove', '', v)}${NO}`),
@@ -468,6 +496,7 @@ function connect() {
   s.onopen = () => { opened = true; lastHi = ''; hi(); };
   s.onclose = () => { if (!opened && !dead) fetch('/api/g/' + code).then(r => r.status === 404 && gone()).catch(() => { }); if (ws === s && !dead) { ws = null; timer = setTimeout(connect, Math.min(30000, 1000 * 2 ** tries++)); } };
 }
+$('gerald').innerHTML = thing(LOST[4][1]);
 if (!code) {
   if (location.pathname === '/admin') admin(); else if (location.pathname !== '/') sorry('That page doesn’t exist.');
   else { atHome(); Promise.all(Object.keys(groups).map(c => fetch('/api/g/' + c).then(r => { if (r.status === 404) delete groups[c]; else if (!r.ok) return; else return r.json().then(j => { groups[c].name = j.name; }); }).catch(() => { }))).then(() => { store('rb-groups', groups); if (!setup) atHome(); }); } // drop deleted games

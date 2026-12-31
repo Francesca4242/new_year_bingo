@@ -7,6 +7,10 @@ export const STORY = [
   ['I lose everything', 'Keys, teeth, bingo balls. Fancy a rummage?', 'keys'],
   ['That’s Gerald', 'He’s my cat. He only bites liars.', 'cat'],
   ['And that’s Keith', 'My husband. He started the bathroom in 2011. We’ve got a tap.', 'keith']];
+// Things Doreen has lost. One is tucked away, very faintly, on each of these screens. [screen, which of LOST, what she says]
+export const EGGS = [
+  ['home', 6, 'My slipper! I’ve been hopping since Tuesday.'], ['wait', 1, 'The remote! Keith’s been watching darts for a month.'], ['play', 5, 'My lottery ticket! It lost. Still.'],
+  ['card', 0, 'My teeth! I’ve been on soup for a week.'], ['mine', 2, 'My car keys! Now, where’s the car?'], ['wheel', 3, 'My sausage roll! It’s fine. I’ll dust it off.'], ['tarot', 7, 'My spare crystal ball! I didn’t see that coming.']];
 export const GAMES = ['The Thursday lot', 'Quiz night survivors', 'The cousins', 'Flat 4', 'Work’s finest'];
 export const HINTS = ['Run 10k', 'Go to Portugal', 'Learn to make a curry', 'Fix the bathroom door', 'Read a whole book', 'Swim in a lake', 'Ring Mum every Sunday', 'Do the splits'];
 export const IDEAS = ['Run 5k without crying', 'Read 12 books', 'Cook dinner for six people', 'Go somewhere I’ve never been', 'Swim in the sea', 'A month with no takeaway', 'Go to the dentist', 'See a sunrise on purpose', 'Finish that online course', 'Host a dinner party', 'Go to a gig on my own', 'Grow a vegetable and eat it', 'Beat a child at chess', 'Post ten real letters', 'Learn a song on the ukulele', 'Put up the shelf', 'Try a new sport', 'Delete 5,000 photos', 'Use the bread maker', 'Do a cartwheel',

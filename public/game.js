@@ -15,9 +15,8 @@ export function wheelNames(names) {
   return out;
 }
 export const SIZE = 4; // every card is 4 by 4: one free square and 15 resolutions
-export const NEED = 8; // other people's resolutions a card needs. With fewer than 15, some go on twice
-export const pool = (players, p) => players.reduce((n, q) => n + (q.id === p.id ? 0 : q.count ?? q.goals.length), 0);
-export const smallestPool = players => players.length < 2 ? 0 : Math.min(...players.map(p => pool(players, p)));
+export const FEWEST = 3; // people, unless the host says otherwise. In a small group resolutions go on a card more than once
+export const enough = s => s.players.length >= (s.min || FEWEST);
 
 export function lines(n) {
   const L = [], r = [...Array(n).keys()];
@@ -36,11 +35,17 @@ export const DECK = 22; // tarot cards in the pack
 const LINES = lines(SIZE), OUTSIDE = [...Array(SIZE * SIZE).keys()].filter(i => [i % SIZE, Math.floor(i / SIZE)].some(x => x === 0 || x === SIZE - 1));
 // Lays out a card: the free square anywhere round the outside, and no resolution twice in one line if it can be helped.
 function layout(ids, rnd) {
+  const any = n => Math.floor(rnd() * n), cost = c => LINES.reduce((n, l) => n + SIZE - new Set(l.map(i => c[i])).size, 0);
   let best, least = Infinity;
-  for (let k = 0; k < 6000 && least; k++) {
-    const c = shuffle(ids, rnd); c.splice(OUTSIDE[Math.floor(rnd() * OUTSIDE.length)], 0, 'free');
-    const bad = LINES.filter(l => new Set(l.map(i => c[i])).size < SIZE).length;
-    if (bad < least) { least = bad; best = c; }
+  for (let k = 0; k < 12 && least; k++) {
+    const c = shuffle(ids, rnd); c.splice(OUTSIDE[any(OUTSIDE.length)], 0, 'free');
+    let now = cost(c);
+    for (let j = 0; j < 500 && now; j++) { // swap two squares, keep it if it's no worse
+      const a = any(c.length), b = any(c.length); if (c[a] === 'free' || c[b] === 'free') continue;
+      [c[a], c[b]] = [c[b], c[a]]; const then = cost(c);
+      if (then <= now) now = then; else [c[a], c[b]] = [c[b], c[a]];
+    }
+    if (now < least) { least = now; best = c; }
   }
   return best;
 }
