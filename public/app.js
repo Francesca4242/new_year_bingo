@@ -99,11 +99,11 @@ function write() {
 }
 const hold = (step = 0) => { if ($('g')) draft.goals[draft.i] = $('g').value; draft.i += step; if (!draft.id) { here().draft = draft; keep(); } };
 const wrote = () => draft.goals.filter(g => g?.trim()).length;
-async function seal() {
+async function seal(fill) { // fill: Doreen writes whatever's missing
   if (sealing) return; sealing = true;
-  const d = draft, id = d.id, r = await send('seal', { id, token: here().mine[id], name: myName(), goals: d.goals.filter(g => g?.trim()) });
+  const d = draft, id = d.id, r = await send('seal', { id, token: here().mine[id], name: myName(), goals: d.goals.filter(g => g?.trim()), fill });
   sealing = false;
-  if (r) { here().mine[r.id] = r.token; here().list = d.goals.filter(g => g?.trim()); draft = null; delete here().draft; keep(); view = ''; draw(); if (!id && !d.late && !G.deal) act.funfact(); confetti(12); }
+  if (r) { here().mine[r.id] = r.token; here().list = r.goals.map(g => g.text); draft = null; delete here().draft; keep(); view = ''; draw(); if (!id && !fill && !G.deal) act.funfact(); confetti(12); }
   else if (!id && G.players.some(p => p.name.toLowerCase() === myName().toLowerCase())) { delete here().name2; hold(); draw(); }
 }
 
@@ -156,7 +156,7 @@ function tick() {
   $('last').hidden = !(s > 0 && s <= 10); $('last').textContent = s;
   if (ms <= 5000 && ms > 0 && $('ef') && !$('ef').late) { $('ef').late = true; if ($('ei').value.trim()) $('ef').requestSubmit(); } // halfway through changing one: save it
   // Five seconds left and still writing: fill the gaps so nobody misses the deal.
-  if (ms <= 5000 && ms > 0 && draft && myName() && !draft.late) { hold(); draft.late = true; const S = shuffle(IDEAS.filter(x => !draft.goals.includes(x))); for (let i = 0; i < G.per; i++) if (!draft.goals[i]?.trim()) draft.goals[i] = S.pop(); seal(); }
+  if (ms <= 5000 && ms > 0 && draft && myName() && !draft.late) { hold(); draft.late = true; seal(true); }
   if (s === 0 || s === -1) draw();
 }
 setInterval(tick, 1000);
@@ -181,8 +181,8 @@ function card() {
     `<div class="ticket n${D.size}" style="--n:${D.size};--paper:${PAPER[ix % 6]};--dab:${INK[ix % 5]}">${D.cards[p.id].map(x => x === 'free' ? '<div class="sq on free"><span>Free</span></div>' : `<button class="sq${G.wins[x] ? ' on' : ''}${dabs.has(x) ? ' dab' : ''}${D.fortunes[p.id] === x ? ' gold' : ''}" data-a="sq" data-v="${x}"><b>${e(A[x].name)}</b><span>${e(A[x].text)}</span></button>`).join('')}</div>`, win('bingo') ? '' : prizeBar(), 'fit');
 }
 const mine = () => {
-  const p = G.players.find(x => x.id === meId());
-  return p ? told(`<h1>${early() ? 'Tick these off from 1 January' : 'Tap the ones you’ve done'}</h1>${early() ? '' : '<p>They’ll be stamped on your friends’ cards.</p>'}${win('hero') ? `<p>Do the most and win: ${e(win('hero'))}</p>` : ''}`, `<ul class="ticks">${p.goals.map(g => `<li><button data-a="mark" data-v="${g.id}" aria-pressed="${!!G.wins[g.id]}"><i>${G.wins[g.id] ? '✓' : ''}</i><span>${e(g.text)}</span></button></li>`).join('')}</ul>`) : told('<h1>You missed the deal</h1><p>You can still watch and play.</p>', `<div class="tarot">${back}</div>`);
+  const p = G.players.find(x => x.id === meId()), swappable = g => g.made && !G.wins[g.id] && here().mine[p.id];
+  return p ? told(`<h1>${early() ? 'Tick these off from 1 January' : 'Tap the ones you’ve done'}</h1>${early() ? '' : '<p>They’ll be stamped on your friends’ cards.</p>'}${p.goals.some(swappable) ? '<p>Swap any of mine for your own, once.</p>' : ''}${win('hero') ? `<p>Do the most and win: ${e(win('hero'))}</p>` : ''}`, `<ul class="ticks">${p.goals.map(g => `<li><button data-a="mark" data-v="${g.id}" aria-pressed="${!!G.wins[g.id]}"><i>${G.wins[g.id] ? '✓' : ''}</i><span>${e(g.text)}</span></button>${swappable(g) ? B('swap', 'Swap', 'q', g.id) : ''}</li>`).join('')}</ul>`) : told('<h1>You missed the deal</h1><p>You can still watch and play.</p>', `<div class="tarot">${back}</div>`);
 };
 
 // ---- Things to play ----
@@ -373,6 +373,7 @@ const act = {
   go(v) { from = 'play'; if (!PLAY.includes(v) || v === 'play') { hunt = court = orb = cup = cards = null; } if (v === 'card') who = null; view = v; draw(); },
   tocard() { shut(); view = 'card'; who = null; draw(); },
   prev() { hold(-1); draw(); }, idea() { $('g').value = pick(IDEAS.filter(x => !draft.goals.includes(x))); hold(); hi(); $('g').focus(); },
+  swap: v => pop(`<form id="sf" data-g="${v}"><h2><label for="st">In ${e(G.year)} I will…</label></h2><p>Doreen wrote “${e(goals()[v].text)}”. You can only swap it once.</p><input id="st" maxlength="70" autocomplete="off" placeholder="${pick(HINTS)}"><button>Swap it</button><button type="button" class="txt" data-a="shut">Cancel</button></form>`),
   invite() {
     const words = `Come and play ${G.name}! It’s New Year’s resolution bingo. ${link}`;
     pop(`<div class="c"><h2>Invite friends</h2><p>Send them this link.</p><input id="link" readonly aria-label="Your invite link" value="${link}"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(words)}" target="_blank" rel="noopener">Send on WhatsApp</a>${B('copylink', 'Copy the link', 'q')}${navigator.share ? B('sharelink', 'More ways to send', 'q') : ''}${B('shut', 'Close', 'txt')}</div>`);
@@ -425,6 +426,7 @@ document.addEventListener('submit', async ev => {
   ev.preventDefault(); setTimeout(guard); const id = ev.target.id, n = $('nm')?.value.trim().replace(/\s+/g, ' ');
   if (id === 'pf') { if (await send('prize', { key: ev.target.dataset.k, text: $('pz').value })) prizes(); return; }
   if (id === 'w') { if (!$('g').value.trim()) return shake($('g')); hold(); hi(); if (draft.i + 1 < G.per) { hold(1); return draw(); } const gap = [...Array(G.per).keys()].find(i => !draft.goals[i]?.trim()); if (gap !== undefined) { draft.i = gap; return draw(); } return seal(); }
+  if (id === 'sf') { const t = $('st').value.trim().replace(/\s+/g, ' '); if (!t) return shake($('st')); if (busy.has('sf')) return; busy.add('sf'); try { const me = meId(); if (await send('swap', { id: me, token: here().mine[me], goal: ev.target.dataset.g, text: t })) { shut(); msg('Swapped. It’s changed on your friends’ cards too.'); } } finally { busy.delete('sf'); } return; }
   if (id === 'ef') { const t = $('ei').value.trim().replace(/\s+/g, ' '); if (!t) return shake($('ei')); if (busy.has('ef')) return; busy.add('ef'); try { await change(+ev.target.dataset.i, t); } finally { busy.delete('ef'); } return; }
   if (id === 'rf') { if (await send('rename', { name: $('rn').value })) shut(); return; }
   if (id === 'start' && STEPS[setup.i][0] !== 'me') { if (!n && !setup.i) return shake($('nm')); setup[STEPS[setup.i][0]] = n; setup.i++; return atHome(); }

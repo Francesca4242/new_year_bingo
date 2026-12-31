@@ -16,6 +16,7 @@ Every push to `main` is tested and deployed by GitHub Actions, once the reposito
 - Each group is its own Durable Object, reached only by its unguessable link. Groups cannot see each other.
 - The host gets the invite link before writing anything. Everyone can change their list until the deal.
 - Cards are 4 by 4: 15 of your friends' resolutions and one free square, somewhere round the outside. In a small group some resolutions go on a card twice, never in the same line if that can be avoided.
+- If someone's still writing at midnight, Doreen fills the gaps. Any she wrote can be swapped once for your own after the deal, in the same square on everyone's card. Ones people wrote themselves are fixed.
 - Resolutions are not sent to anyone else's browser until the host deals.
 - Midnight at the start of the year, in the host's time zone, is the deadline. The Worker deals by itself then (a Durable Object alarm), and stamps are refused before it. Groups for the current year have no deadline, which is handy for trying it out.
 - New groups default to the coming year (this year until June, next year from July), and nobody has to choose.

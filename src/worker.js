@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { IDEAS } from '../public/words.js';
 import { deal, deadline, defaultYear, NEED, shuffle, smallestPool, DECK, wheelNames } from '../public/game.js';
 
 const SPIN_MS = 5400; // just under how long the page spins for
@@ -150,17 +151,33 @@ export class Group extends DurableObject {
         if (b.id && !mine) return { error: 'You can only change these on the phone you wrote them on.', status: 403 };
         const name = text(b.name, 24), texts = (Array.isArray(b.goals) ? b.goals : []).slice(0, 8).map(g => text(g, 70)).filter(Boolean);
         if (!name) return { error: 'You’ve forgotten your name.' };
+        // Doreen writes whatever's missing, avoiding anything the group already has. Hers can be swapped once after the deal.
+        const made = new Set();
+        if (b.fill === true) {
+          const used = new Set([...texts, ...s.players.flatMap(x => x.goals.map(g => g.text))]);
+          const spare = [...shuffle(IDEAS.filter(x => !used.has(x))), ...shuffle(IDEAS.filter(x => used.has(x) && !texts.includes(x)))];
+          while (texts.length < s.per) { const t = spare.shift(); made.add(t); texts.push(t); }
+        }
         if (s.players.some(x => x !== p && x.name.toLowerCase() === name.toLowerCase())) return { error: 'Someone’s already got that name. Stick an initial on it.' };
         if (texts.length < s.per) return { error: `You’re ${s.per - texts.length} short. Keep going.` };
         if (!p && s.players.length >= 40) return { error: 'That’s 40 people. How many friends have you got?' };
         const old = [...(p?.goals || [])]; // unchanged wording keeps its id, and so its stamp
-        const goals = texts.map(t => { const i = old.findIndex(o => o.text === t); return i < 0 ? { id: rand(10), text: t } : old.splice(i, 1)[0]; });
+        const goals = texts.map(t => { const i = old.findIndex(o => o.text === t); return i < 0 ? { id: rand(10), text: t, ...(made.has(t) && { made: true }) } : old.splice(i, 1)[0]; });
         for (const o of old) delete s.wins[o.id];
-        if (p) { Object.assign(p, { name, goals }); this.midnight(); return { data: { id: p.id, token: p.token } }; }
+        if (p) { Object.assign(p, { name, goals }); this.midnight(); return { data: { id: p.id, token: p.token, goals } }; }
         const q = { id: rand(10), token: rand(24), name, goals };
         s.players.push(q);
         this.midnight();
-        return { data: { id: q.id, token: q.token } };
+        return { data: { id: q.id, token: q.token, goals } };
+      }
+      case 'swap': { // after the deal: one of Doreen's for one of your own, once
+        if (!mine) return { error: 'You can only change these on the phone you wrote them on.', status: 403 };
+        const g = p.goals.find(x => x.id === b.goal), t = text(b.text, 70);
+        if (!s.deal || !g?.made) return { error: 'That one’s staying as it is.' };
+        if (s.wins[g.id]) return { error: 'You’ve already done that one.' };
+        if (!t) return { error: 'You haven’t written anything.' };
+        if (p.goals.some(x => x.text.toLowerCase() === t.toLowerCase())) return { error: 'You’ve already got that one.' };
+        g.text = t; delete g.made; return {};
       }
       case 'remove':
         if (!host && !mine) return no;
