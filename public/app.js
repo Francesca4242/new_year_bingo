@@ -1,4 +1,4 @@
-import { stat, smallestPool } from './game.js';
+import { stat, defaultYear, smallestPool } from './game.js';
 import { hero, back, face } from './tarot.js';
 import { pick, READINGS, VERDICTS, SEALED, UNDO, SHUFFLE, EMPTY, REACT, WON, CALLS } from './doreen.js';
 const $ = i => document.getElementById(i), e = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -19,7 +19,7 @@ let G = null, view = 'cards', who = null, turning = null, draft = null, ws, trie
 // Saved on this phone: groups opened, host keys, and the keys of anyone who sealed resolutions here.
 let groups = load('rb-groups', {});
 const here = () => groups[code] ||= { mine: {} };
-const keep = () => { if (G) here().name = G.name; store('rb-groups', groups); };
+const keep = () => { if (G) Object.assign(here(), { name: G.name, year: G.year }); store('rb-groups', groups); };
 const host = () => here().host;
 if (code) {
   const h = location.hash.match(/^#host=([2-9a-z]{24})$/);
@@ -44,8 +44,8 @@ async function copy(t, ok = 'Copied. Paste it into your group chat.') { try { aw
 const prizes = L => `<h2 style="margin-top:36px">Prizes</h2><p>Three ways to win, so nobody is out by February.</p><div class="pz">${Object.entries(PRIZES).map(([k, [t, d]]) => `<section class="pap"><h3>${t}</h3><p class="sm">${d}</p><p><b>${e(G.prizes[k] || 'No prize chosen yet')}</b></p>${L ? `<p>${L[k].length ? (k === 'hero' ? 'Leading: ' : 'Won by ') + e(names(L[k].map(s => s.p.name))) : 'Still up for grabs'}</p>` : ''}${host() ? `<button class="q" data-a="prize" data-v="${k}">${G.prizes[k] ? 'Change' : 'Choose a prize'}</button>` : ''}</section>`).join('')}</div>`;
 
 const landing = () => `<div class="two"><div class="lead"><h1>Your bingo card is your friends’ resolutions</h1><p>Everyone writes theirs. Mystic Doreen, clairvoyant and bingo caller, shuffles and deals them out. When a friend keeps a resolution, you stamp your card.</p>
-  <form id="new"><label for="gn">Name your group</label><input id="gn" maxlength="40" autocomplete="off" placeholder="The Thursday lot"><div class="row" style="margin-top:14px"><button>Start a group</button></div></form>
-  ${Object.keys(groups).length ? `<h2 style="margin-top:28px">Your groups</h2><ul>${Object.entries(groups).map(([c, g]) => `<li class="r"><a style="color:inherit;padding:8px 0" href="/g/${e(c)}">${e(g.name || 'Unnamed group')}</a></li>`).join('')}</ul>` : ''}</div><div class="tarot">${hero('Mystic Doreen')}</div></div>`;
+  <form id="new"><label for="gn">Name your group</label><input id="gn" maxlength="40" autocomplete="off" placeholder="The Thursday lot"><label for="gy">Resolutions for</label><select id="gy">${[-1, 0, 1].map(i => defaultYear() + i).filter(y => y >= new Date().getFullYear()).map(y => `<option ${y === defaultYear() ? 'selected' : ''}>${y}</option>`).join('')}</select><div class="row" style="margin-top:14px"><button>Start a group</button></div></form>
+  ${Object.keys(groups).length ? `<h2 style="margin-top:28px">Your groups</h2><ul>${Object.entries(groups).map(([c, g]) => `<li class="r"><a style="color:inherit;padding:8px 0" href="/g/${e(c)}">${e(g.name || 'Unnamed group')}${g.year ? ' ' + e(g.year) : ''}</a></li>`).join('')}</ul>` : ''}</div><div class="tarot">${hero('Mystic Doreen')}</div></div>`;
 
 function lobby() {
   const m = smallestPool(G.players), short = m < 8, mine = here().mine, mineIn = G.players.some(p => mine[p.id]), k = Math.ceil(8 / G.per) + 1;
@@ -93,7 +93,7 @@ function draw() {
 }
 function got(s) {
   if (JSON.stringify(s) === JSON.stringify(G)) return;
-  const old = G; G = s; document.title = `${G.name} · Resolution bingo`; keep(); draw();
+  const old = G; G = s; document.title = `${G.name} · Dabbers of Destiny`; keep(); draw();
   if (!old?.deal || !s.deal || JSON.stringify(old.deal) !== JSON.stringify(s.deal)) return;
   const fresh = Object.keys(s.wins).filter(i => !old.wins[i]);
   if (fresh.length === 1) call(fresh[0], old.wins); else if (fresh.length) msg(`${fresh.length} more resolutions kept.`);
@@ -114,7 +114,7 @@ const act = {
   go(v) { view = v; draw(); scrollTo(0, 0); }, who(v) { who = v; draw(); },
   per: v => send('per', { per: G.per + +v }),
   idea() { const i = [...document.querySelectorAll('.g')], t = i.find(x => !x.value.trim()), o = IDEAS.filter(x => !i.some(y => y.value === x)); if (!t) return msg('Every line is full. Clear one first.'); t.value = o[Math.floor(Math.random() * o.length)]; t.focus(); },
-  async invite() { if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: 'Resolution bingo', text: `Join ${G.name} for resolution bingo`, url: link }); } catch (x) { if (x.name === 'AbortError') return; } await copy(link); },
+  async invite() { if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: 'Dabbers of Destiny', text: `Join ${G.name} for Dabbers of Destiny`, url: link }); } catch (x) { if (x.name === 'AbortError') return; } await copy(link); },
   hostlink: () => copy(`${link}#host=${host()}`, 'Host link copied. Save it somewhere private.'),
   deal: () => pop(`<h2>Is everybody in?</h2><p>${e(names(G.players.map(p => p.name)))}.</p><p>Dealing breaks the seals: everyone will see everyone’s resolutions.</p><div class="row"><button data-a="go-deal" data-v="3">Deal 3 by 3 cards</button>${smallestPool(G.players) >= 16 ? '<button data-a="go-deal" data-v="4">Deal 4 by 4, harder</button>' : ''}${X}</div>`),
   async 'go-deal'(v) { view = 'cards'; if (await send('deal', { size: +v })) { shut(); scrollTo(0, 0); } },
@@ -131,7 +131,7 @@ const act = {
   prize: k => pop(`<h2>${PRIZES[k][0]}</h2><form id="pf" data-k="${k}"><label for="pz">The prize</label><input id="pz" maxlength="120" value="${e(G.prizes[k])}"><p class="sm">Or tap an idea:</p>${PRIZES[k][2].map(t => `<button type="button" class="q" data-a="pick" data-v="${e(t)}" style="display:block;width:100%;text-align:left;margin-top:8px">${e(t)}</button>`).join('')}<div class="row" style="margin-top:18px"><button>Save prize</button>${X}</div></form>`),
   pick(v) { $('pz').value = v; },
   copycard() { const p = G.players.find(x => x.id === who), A = goals(), f = A[G.deal.fortunes[who]]; return copy(`${p.name}’s ${G.year} bingo card\n` + G.deal.cards[who].filter(x => x !== 'free').map(x => `${G.wins[x] ? '[x]' : '[ ]'} ${A[x].n}. ${A[x].name}: ${A[x].text}`).join('\n') + (G.seen[who] ? `\nFortune: ${f.name} will “${f.text}”` : '')); },
-  copytable: () => copy(`${G.name}, resolution bingo ${G.year}\n` + order().map((s, i) => `${i + 1}. ${s.p.name}: ${status(s)}, ${s.own} own kept`).join('\n') + '\n' + link)
+  copytable: () => copy(`${G.name}, Dabbers of Destiny ${G.year}\n` + order().map((s, i) => `${i + 1}. ${s.p.name}: ${status(s)}, ${s.own} own kept`).join('\n') + '\n' + link)
 };
 if ($('app').firstElementChild) $('app').firstElementChild.textContent = pick(SHUFFLE);
 const busy = new Set();
@@ -139,7 +139,7 @@ document.addEventListener('click', async ev => { const b = ev.target.closest('[d
 document.addEventListener('submit', async ev => {
   ev.preventDefault(); const b = ev.submitter, id = ev.target.id; if (b) b.disabled = true;
   try {
-    if (id === 'new') { const r = await post('/api/groups', { name: $('gn').value }); if (r) { groups[r.code] = { name: $('gn').value.trim(), host: r.host, mine: {} }; store('rb-groups', groups); location.href = '/g/' + r.code; } }
+    if (id === 'new') { const r = await post('/api/groups', { name: $('gn').value, year: +$('gy').value }); if (r) { groups[r.code] = { name: $('gn').value.trim(), host: r.host, mine: {} }; store('rb-groups', groups); location.href = '/g/' + r.code; } }
     if (id === 'pf' && await send('prize', { key: ev.target.dataset.k, text: $('pz').value })) shut();
     if (id === 'f') { pull(); const d = draft, r = await send('seal', { ...d, token: here().mine[d.id] }); if (r) { here().mine[r.id] = r.token; keep(); draft = null; draw(); scrollTo(0, 0); msg(`${pick(SEALED)}, ${d.name.trim()}.`); } }
   } finally { if (b) b.disabled = false; }

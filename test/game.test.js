@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deal, need, smallestPool, stat } from '../public/game.js';
+import { deal, defaultYear, need, smallestPool, stat } from '../public/game.js';
 const make = (n, per) => [...Array(n)].map((_, i) => ({ id: 'p' + i, name: 'P' + i, goals: [...Array(per)].map((_, j) => ({ id: `p${i}g${j}`, text: 't' })) }));
 
 test('cards are full, unique, and never hold your own resolutions', () => {
@@ -19,4 +19,7 @@ test('a line is bingo, dated by its last stamp', () => {
   assert.equal(stat(P[0], d, {}).away, 2);
   assert.equal(stat(P[0], d, { [c[3]]: 5, [c[5]]: 9 }).bingo, 9);
   assert.equal(stat(P[0], d, { [c[0]]: 5, [c[1]]: 9 }).bingo, Infinity);
+});
+test('the year rolls over by itself', () => {
+  for (const [y, m, want] of [[2026, 11, 2027], [2027, 0, 2027], [2027, 11, 2028], [2028, 0, 2028], [2031, 11, 2032]]) assert.equal(defaultYear(new Date(y, m, 31)), want);
 });

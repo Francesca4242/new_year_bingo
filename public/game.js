@@ -1,4 +1,6 @@
 // Game rules, shared by the browser and the Worker.
+// From July onwards people are planning next year; before that, this one. Never needs editing.
+export const defaultYear = (d = new Date()) => d.getFullYear() + (d.getMonth() > 5 ? 1 : 0);
 export const need = size => size === 3 ? 8 : size * size; // 3x3 has a free centre
 export const pool = (players, p) => players.reduce((n, q) => n + (q.id === p.id ? 0 : q.count ?? q.goals.length), 0);
 export const smallestPool = players => players.length < 2 ? 0 : Math.min(...players.map(p => pool(players, p)));

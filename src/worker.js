@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { deal, need, smallestPool } from '../public/game.js';
+import { deal, defaultYear, need, smallestPool } from '../public/game.js';
 
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (error, status = 400) => json({ error }, status);
@@ -14,10 +14,11 @@ export default {
     if (pathname === '/api/groups' && req.method === 'POST') {
       const ip = req.headers.get('CF-Connecting-IP') || 'local';
       if (env.NEW_LIMIT && !(await env.NEW_LIMIT.limit({ key: ip })).success) return fail('Too many new groups. Wait a minute and try again.', 429);
-      const name = text((await req.json().catch(() => null))?.name, 40);
+      const b = await req.json().catch(() => null), name = text(b?.name, 40), auto = defaultYear();
+      const year = Number.isInteger(b?.year) && Math.abs(b.year - auto) <= 2 ? b.year : auto;
       if (!name) return fail('Give your group a name.');
       const code = rand(12), host = rand(24);
-      await env.GROUPS.get(env.GROUPS.idFromName(code)).create(name, host);
+      await env.GROUPS.get(env.GROUPS.idFromName(code)).create(name, host, year);
       return json({ code, host });
     }
     const m = pathname.match(/^\/api\/g\/([2-9a-z]{12})(\/ws)?$/);
@@ -33,9 +34,8 @@ export class Group extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
-  async create(name, host) {
-    const d = new Date();
-    this.s = { name, host, year: d.getUTCFullYear() + (d.getUTCMonth() > 5 ? 1 : 0), per: 5, players: [], wins: {}, seen: {}, prizes: {}, deal: null };
+  async create(name, host, year) {
+    this.s = { name, host, year, per: 5, players: [], wins: {}, seen: {}, prizes: {}, deal: null };
     await this.ctx.storage.put('state', this.s);
   }
 
