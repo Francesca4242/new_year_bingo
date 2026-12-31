@@ -5,11 +5,10 @@ onto each other's bingo cards, and each kept resolution is stamped on every card
 
 ## Put it online
 
-1. In the Cloudflare dashboard, open Workers and create an application by importing this GitHub repository.
-2. Keep the project name `new-year-new-bingo`, leave the build command empty, and use `npx wrangler deploy` as the deploy command.
-3. Deploy. Cloudflare gives you a `workers.dev` address, and later pushes to `main` redeploy it.
+It lives at https://new-year-new-bingo.hide-and-seek-but-worse.workers.dev
 
-Or from a computer with Node: `npm install`, then `npm run deploy`.
+Every push to `main` is tested and deployed by GitHub Actions, once the repository has a secret called `CLOUDFLARE_API_TOKEN`
+(Settings, Secrets and variables, Actions). To deploy by hand, run `npm install` then `npm run deploy`.
 
 ## How it works
 
