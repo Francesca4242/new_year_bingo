@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { champions, closed, closest, ends, options, deadline, deal, defaultYear, enough, lines, stat } from '../public/game.js';
+import { champions, closed, closest, ends, options, deadline, deal, defaultYear, enough, joinLate, lines, roomFor, stat } from '../public/game.js';
 const make = (n, per) => [...Array(n)].map((_, i) => ({ id: 'p' + i, name: 'P' + i, goals: [...Array(per)].map((_, j) => ({ id: `p${i}g${j}`, text: 't' })) }));
 
 test('3 by 3 for two, 4 by 4 for three or four, 5 by 5 for more, with one free square that moves but is never in the middle', () => {
@@ -93,4 +93,17 @@ test('every prize knows its winner', () => {
   assert.deepEqual(who(false), { bingo: '', fortune: 'c', hero: 'a' }); assert.equal(who(true).bingo, 'abc', 'all level at the end');
   Object.assign(s.wins, { g10: 5, g11: 6, g1: 8 }); assert.deepEqual(who(true), { bingo: 'b', fortune: 'c', hero: 'ab' });
   s.wins.g1 = 6; assert.equal(who(false).bingo, 'ab', 'same moment, so they share it');
+});
+test('joining late changes nobody’s card', () => {
+  for (const [n, per] of [[2, 5], [3, 5], [4, 5], [5, 5], [8, 5], [12, 8]]) for (let k = 0; k < 25; k++) {
+    const P = make(n, per), s = { players: P, deal: deal(P), wins: {} }; if (k % 2) for (let i = 0; i < n; i++) s.wins[`p${i}g0`] = i + 1;
+    if (!roomFor(s)) continue;
+    const old = structuredClone(s), polls = ['most', 'want'].map(x => options(s, x)), was = P.map(p => stat(p, s.deal, s.wins));
+    const late = ['y', 'z'].map(id => ({ id, name: id, late: true, goals: [0, 1, 2].map(j => ({ id: id + j, text: 't' })) })); for (const q of late) { s.players.push(q); joinLate(s, q); }
+    for (const x of ['cards', 'fortunes', 'arcana']) for (const p of P.slice(0, n)) assert.deepEqual(s.deal[x][p.id], old.deal[x][p.id]);
+    for (const q of late) for (const g of q.goals) s.wins[g.id] = 99; P.slice(0, n).forEach((p, i) => { assert.deepEqual(stat(p, s.deal, s.wins), was[i], 'bonuses aren’t part of bingo'); assert.equal(s.deal.extra[p.id].length, 2); });
+    assert.equal(s.deal.extra.y.length, 1); if (n > 2) assert.equal(new Set(P.slice(0, n).map(p => s.deal.extra[p.id][0])).size, 3, 'all three get used');
+    for (const q of late) { const c = s.deal.cards[q.id]; assert.equal(c.length, s.deal.size ** 2); assert.ok(c.includes('free') && c.includes(s.deal.fortunes[q.id]) && !c.some(x => /^[yz]/.test(x))); assert.equal(stat(q, s.deal, s.wins).hit, 0); if (n > 2) assert.equal(c.filter(x => x === s.deal.fortunes[q.id]).length, 1); }
+    assert.deepEqual(Object.keys(s.deal.numbers), Object.keys(old.deal.numbers)); assert.deepEqual(['most', 'want'].map(x => options(s, x)), polls, 'the polls stay the same');
+  }
 });

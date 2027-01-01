@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { IDEAS } from '../public/words.js';
-import { closed, deal, deadline, defaultYear, enough, ends, options, shuffle, DECK, FEWEST, wheelNames } from '../public/game.js';
+import { closed, deal, deadline, defaultYear, enough, ends, joinLate, LATE, options, roomFor, shuffle, DECK, FEWEST, wheelNames } from '../public/game.js';
 
 const SPIN_MS = 5400; // just under how long the page spins for
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -104,8 +104,8 @@ export class Group extends DurableObject {
 
   // What everyone may see. Resolutions stay sealed until the cards are dealt, and tokens never leave.
   view() {
-    const { name, year, closes, per, min = FEWEST, players, wins, seen, prizes, deal, guesses = {} } = this.s;
-    return { now: Date.now(), name, year, closes, per, min, wins, seen, prizes, deal, guesses, players: players.map(p => ({ id: p.id, name: p.name, count: p.goals.length, goals: deal ? p.goals : [] })) };
+    const { name, year, closes, per, min = FEWEST, players, wins, seen, prizes, deal, guesses = {}, open = false } = this.s;
+    return { now: Date.now(), name, year, closes, per, min, wins, seen, prizes, deal, guesses, open, players: players.map(p => ({ id: p.id, name: p.name, late: p.late, count: p.goals.length, goals: deal ? p.goals : [] })) };
   }
 
   async fetch(req) {
@@ -147,19 +147,20 @@ export class Group extends DurableObject {
       case 'mine':
         return mine ? { readOnly: true, data: { goals: p.goals } } : { error: 'You can only change these on the phone you wrote them on.', status: 403 };
       case 'seal': {
-        if (s.deal) return { error: 'The cards are already dealt. You’ll have to watch this one.' };
+        if (s.deal && (!s.open || b.id)) return { error: 'The cards are already dealt. Ask your host to let you in.' };
+        if (s.deal && (Date.now() >= ends(s) || !roomFor(s))) return { error: 'It’s too late to join this one.' };
         if (b.id && !mine) return { error: 'You can only change these on the phone you wrote them on.', status: 403 };
-        const name = text(b.name, 24), texts = (Array.isArray(b.goals) ? b.goals : []).slice(0, 8).map(g => text(g, 70)).filter(Boolean);
+        const name = text(b.name, 24), per = s.deal ? LATE : s.per, texts = (Array.isArray(b.goals) ? b.goals : []).slice(0, s.deal ? LATE : 8).map(g => text(g, 70)).filter(Boolean);
         if (!name) return { error: 'You’ve forgotten your name.' };
         // Doreen writes whatever's missing, avoiding anything the group already has. Hers can be swapped once after the deal.
         const made = new Set();
         if (b.fill === true) {
           const used = new Set([...texts, ...s.players.flatMap(x => x.goals.map(g => g.text))]);
           const spare = [...shuffle(IDEAS.filter(x => !used.has(x))), ...shuffle(IDEAS.filter(x => used.has(x) && !texts.includes(x)))];
-          while (texts.length < s.per) { const t = spare.shift(); made.add(t); texts.push(t); }
+          while (texts.length < per) { const t = spare.shift(); made.add(t); texts.push(t); }
         }
         if (s.players.some(x => x !== p && x.name.toLowerCase() === name.toLowerCase())) return { error: 'Someone’s already got that name. Stick an initial on it.' };
-        if (texts.length < s.per) return { error: `You’re ${s.per - texts.length} short. Keep going.` };
+        if (texts.length < per) return { error: `You’re ${per - texts.length} short. Keep going.` };
         if (!p && s.players.length >= 40) return { error: 'That’s 40 people. How many friends have you got?' };
         const old = [...(p?.goals || [])]; // unchanged wording keeps its id, and so its stamp
         const goals = texts.map(t => { const i = old.findIndex(o => o.text === t); return i < 0 ? { id: rand(10), text: t, ...(made.has(t) && { made: true }) } : old.splice(i, 1)[0]; });
@@ -167,7 +168,7 @@ export class Group extends DurableObject {
         if (p) { Object.assign(p, { name, goals }); this.midnight(); return { data: { id: p.id, token: p.token, goals } }; }
         const q = { id: rand(10), token: rand(24), name, goals };
         s.players.push(q);
-        this.midnight();
+        if (s.deal) { q.late = true; joinLate(s, q); } else this.midnight();
         return { data: { id: q.id, token: q.token, goals } };
       }
       case 'swap': { // after the deal: one of Doreen's for one of your own, once
@@ -199,8 +200,14 @@ export class Group extends DurableObject {
         if (s.deal) return { error: 'The cards are already dealt.' };
         if (!enough(s)) return { error: 'There aren’t enough people yet.' };
         s.deal = deal(s.players); s.seen = {}; return {};
+      case 'door': // after the deal: let people join late, or stop
+        if (!host) return no;
+        if (!s.deal) return { error: 'The cards aren’t dealt yet. Anyone can still join.' };
+        if (b.open === true && (Date.now() >= ends(s) || !roomFor(s))) return { error: 'It’s too late for anyone else to join.' };
+        s.open = b.open === true; return {};
       case 'reopen':
         if (!host) return no;
+        s.open = false; for (const x of s.players) delete x.late;
         s.deal = null; s.seen = {}; s.guesses = {};
         if (s.closes && Date.now() >= s.closes) s.closes = null; // after midnight the host deals by hand
         return {};

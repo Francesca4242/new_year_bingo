@@ -70,6 +70,24 @@ export function deal(players, rnd = Math.random) {
   return { size, cards, fortunes, numbers, arcana };
 }
 
+// Someone joining after the deal. Nobody's card changes. The new person gets a card of their own, made from what's still
+// to be done, and their resolutions are dealt out as bonuses: one each, at random, beside the card and not part of bingo.
+export const LATE = 3; // resolutions a latecomer writes
+const todo = s => s.players.filter(p => !p.late).flatMap(p => p.goals.map(g => ({ id: g.id, o: p.id }))).filter(g => !s.wins[g.id]);
+export const roomFor = s => todo(s).length * 2 >= s.deal.size ** 2;
+export function joinLate(s, q, rnd = Math.random) {
+  const d = s.deal, all = todo(s).filter(g => g.o !== q.id), from = {}, picked = []; let left = [];
+  while (picked.length < d.size ** 2 - 1) { // nothing done yet, so nobody arrives with a line
+    if (!left.length) left = shuffle(all, rnd);
+    left.sort((a, b) => (from[a.o] || 0) - (from[b.o] || 0));
+    const g = left.shift(); from[g.o] = (from[g.o] || 0) + 1; picked.push(g.id);
+  }
+  const taken = Object.values(d.fortunes), once = shuffle(picked.filter(x => picked.indexOf(x) === picked.lastIndexOf(x)), rnd), extra = d.extra ??= {};
+  d.cards[q.id] = layout(picked, d.size, rnd); d.fortunes[q.id] = once.find(x => !taken.includes(x)) || once[0] || picked[0];
+  d.arcana[q.id] = [...Array(DECK).keys()].find(i => !Object.values(d.arcana).includes(i)) ?? Math.floor(rnd() * DECK);
+  let turn = []; for (const p of shuffle(s.players.filter(p => p.id !== q.id), rnd)) { if (!turn.length) turn = shuffle(q.goals, rnd); (extra[p.id] ??= []).push(turn.pop().id); }
+}
+
 export function stat(p, d, wins) {
   const c = d.cards[p.id] || [], at = x => x === 'free' ? 0 : wins[x] ?? Infinity;
   const L = lines(d.size).map(l => ({ t: Math.max(...l.map(i => at(c[i]))), miss: new Set(l.map(i => c[i]).filter(x => at(x) === Infinity)).size }));
@@ -94,7 +112,7 @@ export function closest(s) {
 }
 // What people can pick from in a prediction. Everyone in the group gets the same four resolutions, from as many people as possible.
 export function options(s, q) {
-  const by = [...s.players].sort((a, b) => a.id < b.id ? -1 : 1).map(p => p.goals.map(g => g.id).sort()), all = [];
+  const by = s.players.filter(p => !p.late).sort((a, b) => a.id < b.id ? -1 : 1).map(p => p.goals.map(g => g.id).sort()), all = [];
   for (let i = 0; i < 8; i++) for (const l of by) if (l[i]) all.push(l[i]);
   return q === 'most' ? all.slice(0, 4) : q === 'want' ? (all.length >= 8 ? all.slice(4, 8) : all.slice(-4)) : [];
 }
