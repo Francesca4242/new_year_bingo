@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { champions, closed, closest, ends, options, deadline, deal, defaultYear, enough, joinLate, lines, roomFor, stat } from '../public/game.js';
+import { champions, closed, closest, ends, options, deadline, deal, defaultYear, enough, earned, joinLate, late as lateCount, lines, pages, roomFor, stat, ways } from '../public/game.js';
 const make = (n, per) => [...Array(n)].map((_, i) => ({ id: 'p' + i, name: 'P' + i, goals: [...Array(per)].map((_, j) => ({ id: `p${i}g${j}`, text: 't' })) }));
 
 test('3 by 3 for two, 4 by 4 for three or four, 5 by 5 for more, with one free square that moves but is never in the middle', () => {
@@ -105,5 +105,22 @@ test('joining late changes nobody’s card', () => {
     assert.equal(s.deal.extra.y.length, 1); if (n > 2) assert.equal(new Set(P.slice(0, n).map(p => s.deal.extra[p.id][0])).size, 3, 'all three get used');
     for (const q of late) { const c = s.deal.cards[q.id]; assert.equal(c.length, s.deal.size ** 2); assert.ok(c.includes('free') && c.includes(s.deal.fortunes[q.id]) && !c.some(x => /^[yz]/.test(x))); assert.equal(stat(q, s.deal, s.wins).hit, 0); if (n > 2) assert.equal(c.filter(x => x === s.deal.fortunes[q.id]).length, 1); }
     assert.deepEqual(Object.keys(s.deal.numbers), Object.keys(old.deal.numbers)); assert.deepEqual(['most', 'want'].map(x => options(s, x)), polls, 'the polls stay the same');
+  }
+});
+test('latecomers write three, or five in a group of more than six', () => {
+  for (const [n, k] of [[2, 3], [6, 3], [7, 5], [12, 5]]) { const s = { players: make(n, 5) }; assert.equal(lateCount(s), k); s.players.push({ id: 'z', late: true, goals: [] }); assert.equal(lateCount(s), k, 'other latecomers don’t change it'); }
+});
+test('a bonus or a line earns a new look', () => {
+  const P = make(5, 5), s = { players: P, deal: deal(P), wins: {} }, p = P[0]; assert.equal(earned(s, p), 0);
+  const q = { id: 'z', name: 'z', late: true, goals: [0, 1, 2].map(j => ({ id: 'z' + j })) }; P.push(q); joinLate(s, q); s.wins[s.deal.extra.p0[0]] = 1; assert.equal(earned(s, p), 1); assert.ok(ways(s, p).bonus); assert.equal(pages(s, p), 1);
+  const c = s.deal.cards.p0, row = lines(5).find(l => !l.includes(c.indexOf('free'))).map(i => c[i]); for (const x of row) s.wins[x] = 1; assert.equal(earned(s, p), 2);
+});
+test('the whole of the little book can be read in any size of group, without a bonus, a line or a finished list', () => {
+  for (const [n, per] of [[2, 5], [2, 8], [3, 4], [3, 5], [4, 5], [5, 5], [8, 5], [12, 8]]) for (let k = 0; k < 10; k++) {
+    const P = make(n, per), s = { players: P, deal: deal(P), wins: {} }, p = P[0]; assert.equal(pages(s, p), 0);
+    s.wins = { p0g0: 1, p0g1: 1, p0g2: 1 }; assert.equal(pages(s, p), 3); s.wins[s.deal.fortunes.p0] = 1;
+    const c = s.deal.cards.p0; // friends do things, any way round, until there's enough
+    for (const x of c.filter(x => x !== 'free')) { if (pages(s, p) >= 6) break; s.wins[x] = 1; }
+    assert.ok(pages(s, p) >= 6); assert.ok(!ways(s, p).all && !ways(s, p).bonus);
   }
 });

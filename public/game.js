@@ -72,7 +72,7 @@ export function deal(players, rnd = Math.random) {
 
 // Someone joining after the deal. Nobody's card changes. The new person gets a card of their own, made from what's still
 // to be done, and their resolutions are dealt out as bonuses: one each, at random, beside the card and not part of bingo.
-export const LATE = 3; // resolutions a latecomer writes
+export const late = s => s.players.filter(p => !p.late).length > 6 ? 5 : 3; // how many resolutions a latecomer writes
 const todo = s => s.players.filter(p => !p.late).flatMap(p => p.goals.map(g => ({ id: g.id, o: p.id }))).filter(g => !s.wins[g.id]);
 export const roomFor = s => todo(s).length * 2 >= s.deal.size ** 2;
 export function joinLate(s, q, rnd = Math.random) {
@@ -90,10 +90,10 @@ export function joinLate(s, q, rnd = Math.random) {
 
 export function stat(p, d, wins) {
   const c = d.cards[p.id] || [], at = x => x === 'free' ? 0 : wins[x] ?? Infinity;
-  const L = lines(d.size).map(l => ({ t: Math.max(...l.map(i => at(c[i]))), miss: new Set(l.map(i => c[i]).filter(x => at(x) === Infinity)).size }));
+  const L = lines(d.size).map(l => ({ t: Math.max(...l.map(i => at(c[i]))), miss: new Set(l.map(i => c[i]).filter(x => at(x) === Infinity)).size, got: l.filter(i => c[i] && at(c[i]) < Infinity).length }));
   const real = c.filter(x => x !== 'free');
   return {
-    p, bingo: Math.min(...L.map(l => l.t)), away: Math.min(...L.map(l => l.miss)),
+    p, bingo: Math.min(...L.map(l => l.t)), row: Math.max(...L.map(l => l.got)), away: Math.min(...L.map(l => l.miss)),
     full: real.length > 0 && real.every(x => wins[x]), hit: real.filter(x => wins[x]).length, of: real.length,
     fort: at(d.fortunes[p.id]), own: p.goals.filter(g => wins[g.id]).length
   };
@@ -123,3 +123,12 @@ export function champions(s, over) {
   const line = first('bingo'), most = Math.max(...a.map(x => x.own));
   return { bingo: line.length ? line : over ? closest(s) : [], fortune: first('fort'), hero: most ? a.filter(x => x.own === most).map(x => x.p) : [] };
 }
+// Little extras, none of which help you win.
+export const bonuses = (s, p) => (s.deal?.extra?.[p.id] || []).filter(i => s.wins[i]).length;
+export const earned = (s, p) => s.deal ? bonuses(s, p) + (stat(p, s.deal, s.wins).bingo < Infinity) : 0; // new looks for your card: one for each bonus, one for a line
+// Nine ways to open a page of Doreen's little book, and any six of them open it all. So nobody needs a bonus, a win or a
+// finished list to read the end, however many people are playing.
+export function ways(s, p) {
+  const x = stat(p, s.deal, s.wins); return { one: x.own > 0, two: x.own > 1, three: x.own > 2, row: x.row > 2, five: x.hit > 4, line: x.bingo < Infinity, all: x.own === p.goals.length, lucky: x.fort < Infinity, bonus: bonuses(s, p) > 0 };
+}
+export const pages = (s, p) => Object.values(ways(s, p)).filter(Boolean).length;

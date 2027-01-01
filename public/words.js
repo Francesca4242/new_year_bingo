@@ -7,6 +7,17 @@ export const STORY = [
   ['I lose everything', 'Keys, teeth, bingo balls. Fancy a rummage?', 'keys'],
   ['That’s Gerald', 'He’s my cat. He only bites liars.', 'cat'],
   ['And that’s Keith', 'My husband. He started the bathroom in 2011. We’ve got a bath and a tap. He does bring me tea every morning, mind.', 'keith']];
+// Her little book. What opens the next page is in `ways` in game.js.
+// [title, page, then what her diary for the day of the donkey says: when and where, and the entry]
+export const SECRETS = [
+  ['The donkey', 'I didn’t fall off that donkey in 1974. I was pushed. By Sandra.', '10 August 1974, 10am. Skegness', 'Paid 10p to ride a donkey called Clive. He had one good eye and he used it to look at me like I owed him money. Sandra said, ‘Hold on tight, Doreen.’ I should have known. She’s never cared if I held on.'],
+  ['Sandra', 'She ran the bingo at the other end of the pier. She wanted my spot. And my cardigan.', '10.05am. By the whelk stall', 'Two hands on my back. I’d know those hands anywhere. I’ve seen them in my biscuit tin. Clive bolted. I shut my eyes and saw a bright light, a tall stranger and a full house on Thursday.'],
+  ['The man with the chips', 'A young man helped me up and gave me his chips. I told him he’d marry a beautiful woman with a bad hip. That was Keith.', '10.06am. In a sandcastle', 'A lad with chips asked if I was all right. I said, ‘You’re Keith.’ He went white. It was knitted on his jumper. He gave me a chip anyway. It was cold. Best chip I’ve ever had.'],
+  ['The bathroom', 'He’s slow on purpose. He thinks when it’s done I’ll find him another job. I will. It’s the loft.', '11am. On the sea wall', 'The strap came off my handbag when I landed. Keith said he’d have it mended by teatime. He took the whole bag to bits. P.S. Got it back in 1981.'],
+  ['What Gerald knows', 'He’s only bitten Keith once. I’d asked if he liked my hair.', '12 noon. The prom', 'A ginger cat followed us all the way from the whelks. He bit Sandra. I’ve called him Gerald. P.S. Yes, the same Gerald. I don’t ask.'],
+  ['The gift', 'I can’t really see the future, love. People tell me what they want, and then they go and do it. Look at you. Don’t tell Sandra.', 'Bedtime', 'Went back and gave Clive my last chip. He looked at me with his good eye and I knew just what he was thinking. He was thinking about chips. That’s all the gift is, really. You just have to look at somebody properly. Night night.']];
+// New looks for your card. You pick one when a bonus comes true or you get a line. [what it's called, what she says]
+export const LOOKS = { cat: ['Gerald moves in', 'He’s been fed. Don’t believe him.'], stars: ['The stars come out', 'Ooh. Very me.'], tiles: ['Keith retiles it', 'One’s wonky. Don’t mention it.'], lights: ['Put the lights on', 'Keith’s worried about the electric.'] };
 // Keith's bathroom. It starts with a bath and a tap, and gets the next thing each time you do a resolution. [picture, name, what Doreen says when you tap it]
 export const BATH = [['bath', 'a bath', 'Bubbles! He’s gone all out.'], ['tap', 'a tap', 'It drips. He says that’s normal.'],
   ['loo', 'a loo', 'It flushes! He had a little cry.'], ['shower', 'a shower', 'Only cold, mind.'], ['mirror', 'a mirror', 'Keith! Knock first!'], ['light', 'a big light', 'I hate the big light.'], ['duck', 'a rubber duck', 'Quack. He does the voice.'],

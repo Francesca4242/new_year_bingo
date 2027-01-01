@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
-import { IDEAS } from '../public/words.js';
-import { closed, deal, deadline, defaultYear, enough, ends, joinLate, LATE, options, roomFor, shuffle, DECK, FEWEST, wheelNames } from '../public/game.js';
+import { IDEAS, LOOKS } from '../public/words.js';
+import { closed, deal, deadline, defaultYear, enough, ends, earned, joinLate, late, options, roomFor, shuffle, DECK, FEWEST, wheelNames } from '../public/game.js';
 
 const SPIN_MS = 5400; // just under how long the page spins for
 const json = (o, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -105,7 +105,7 @@ export class Group extends DurableObject {
   // What everyone may see. Resolutions stay sealed until the cards are dealt, and tokens never leave.
   view() {
     const { name, year, closes, per, min = FEWEST, players, wins, seen, prizes, deal, guesses = {}, open = false } = this.s;
-    return { now: Date.now(), name, year, closes, per, min, wins, seen, prizes, deal, guesses, open, players: players.map(p => ({ id: p.id, name: p.name, late: p.late, count: p.goals.length, goals: deal ? p.goals : [] })) };
+    return { now: Date.now(), name, year, closes, per, min, wins, seen, prizes, deal, guesses, open, players: players.map(p => ({ id: p.id, name: p.name, late: p.late, look: p.look, looks: p.looks, count: p.goals.length, goals: deal ? p.goals : [] })) };
   }
 
   async fetch(req) {
@@ -150,7 +150,7 @@ export class Group extends DurableObject {
         if (s.deal && (!s.open || b.id)) return { error: 'The cards are already dealt. Ask your host to let you in.' };
         if (s.deal && (Date.now() >= ends(s) || !roomFor(s))) return { error: 'It’s too late to join this one.' };
         if (b.id && !mine) return { error: 'You can only change these on the phone you wrote them on.', status: 403 };
-        const name = text(b.name, 24), per = s.deal ? LATE : s.per, texts = (Array.isArray(b.goals) ? b.goals : []).slice(0, s.deal ? LATE : 8).map(g => text(g, 70)).filter(Boolean);
+        const name = text(b.name, 24), per = s.deal ? late(s) : s.per, texts = (Array.isArray(b.goals) ? b.goals : []).slice(0, s.deal ? per : 8).map(g => text(g, 70)).filter(Boolean);
         if (!name) return { error: 'You’ve forgotten your name.' };
         // Doreen writes whatever's missing, avoiding anything the group already has. Hers can be swapped once after the deal.
         const made = new Set();
@@ -220,6 +220,12 @@ export class Group extends DurableObject {
         if (closed(s, b.q) || Date.now() >= ends(s)) return { error: 'Voting’s closed on that one.' };
         const g = (s.guesses ??= {})[p.id] ??= {}; g[b.q] ??= b.v; return {};
       }
+      case 'look': // what your card looks like
+        if (!mine) return { error: 'You can only do that on the phone you joined with.', status: 403 };
+        if (!b.look) { delete p.look; return {}; }
+        if (!Object.hasOwn(LOOKS, b.look) || !p.looks?.includes(b.look) && (p.looks?.length || 0) >= earned(s, p)) return { error: 'Not yet.' };
+        if (!(p.looks ??= []).includes(b.look)) p.looks.push(b.look);
+        p.look = b.look; return {};
       case 'mark': // honour system: the page only offers your own, but this doesn't check
         if (!s.deal || !s.players.some(x => x.goals.some(g => g.id === b.goal))) return { error: 'That resolution isn’t in play.' };
         if (b.done && s.closes && Date.now() < s.closes) return { error: `It’s not even ${s.year} yet. Nice try.` };
